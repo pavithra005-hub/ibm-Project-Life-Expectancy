@@ -1,0 +1,374 @@
+{
+  "shape": {
+    "rows": 2938,
+    "cols": 22
+  },
+  "columns": [
+    "Country",
+    "Year",
+    "Status",
+    "Life expectancy",
+    "Adult Mortality",
+    "infant deaths",
+    "Alcohol",
+    "percentage expenditure",
+    "Hepatitis B",
+    "Measles",
+    "BMI",
+    "under-five deaths",
+    "Polio",
+    "Total expenditure",
+    "Diphtheria",
+    "HIV/AIDS",
+    "GDP",
+    "Population",
+    "thinness  1-19 years",
+    "thinness 5-9 years",
+    "Income composition of resources",
+    "Schooling"
+  ],
+  "dtypes": {
+    "Country": "str",
+    "Year": "int64",
+    "Status": "str",
+    "Life expectancy": "float64",
+    "Adult Mortality": "float64",
+    "infant deaths": "int64",
+    "Alcohol": "float64",
+    "percentage expenditure": "float64",
+    "Hepatitis B": "float64",
+    "Measles": "int64",
+    "BMI": "float64",
+    "under-five deaths": "int64",
+    "Polio": "float64",
+    "Total expenditure": "float64",
+    "Diphtheria": "float64",
+    "HIV/AIDS": "float64",
+    "GDP": "float64",
+    "Population": "float64",
+    "thinness  1-19 years": "float64",
+    "thinness 5-9 years": "float64",
+    "Income composition of resources": "float64",
+    "Schooling": "float64"
+  },
+  "missing": {
+    "Life expectancy": {
+      "count": 10,
+      "pct": 0.34
+    },
+    "Adult Mortality": {
+      "count": 10,
+      "pct": 0.34
+    },
+    "Alcohol": {
+      "count": 194,
+      "pct": 6.6
+    },
+    "Hepatitis B": {
+      "count": 553,
+      "pct": 18.82
+    },
+    "BMI": {
+      "count": 34,
+      "pct": 1.16
+    },
+    "Polio": {
+      "count": 19,
+      "pct": 0.65
+    },
+    "Total expenditure": {
+      "count": 226,
+      "pct": 7.69
+    },
+    "Diphtheria": {
+      "count": 19,
+      "pct": 0.65
+    },
+    "GDP": {
+      "count": 448,
+      "pct": 15.25
+    },
+    "Population": {
+      "count": 652,
+      "pct": 22.19
+    },
+    "thinness  1-19 years": {
+      "count": 34,
+      "pct": 1.16
+    },
+    "thinness 5-9 years": {
+      "count": 34,
+      "pct": 1.16
+    },
+    "Income composition of resources": {
+      "count": 167,
+      "pct": 5.68
+    },
+    "Schooling": {
+      "count": 163,
+      "pct": 5.55
+    }
+  },
+  "total_missing_cells": 2563,
+  "duplicates": {
+    "total": 0,
+    "rows": []
+  },
+  "negative_values": {},
+  "out_of_range": {},
+  "suspicious_zeros": {
+    "Schooling": 28
+  },
+  "categorical": {
+    "Status": {
+      "unique_values": [
+        "Developing",
+        "Developed"
+      ],
+      "nulls": 0
+    }
+  },
+  "coverage": {
+    "unique_countries": 193,
+    "year_min": 2000,
+    "year_max": 2015,
+    "years_present": [
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015
+    ]
+  },
+  "cleaning_steps": [
+    {
+      "step": "A",
+      "action": "Strip whitespace from column names",
+      "detail": "Some column names had leading/trailing spaces (e.g. ' thinness  1-19 years'). Stripped to clean names.",
+      "before": "' thinness  1-19 years', ' thinness 5-9 years'",
+      "after": "'thinness  1-19 years', 'thinness 5-9 years'",
+      "rows_affected": 0
+    },
+    {
+      "step": "B",
+      "action": "Remove duplicate rows",
+      "detail": "0 duplicate rows found and removed.",
+      "before": "0 duplicates",
+      "after": "0 duplicates",
+      "rows_affected": 0
+    },
+    {
+      "step": "C",
+      "action": "Replace negative values with NaN",
+      "detail": "0 cells had impossible negative values in numeric health/economic columns. Set to NaN for imputation.",
+      "before": "0 negative values",
+      "after": "Converted to NaN",
+      "rows_affected": 0
+    },
+    {
+      "step": "D",
+      "action": "Fill missing numeric values with column median",
+      "detail": "Median imputation is robust to outliers. Used column median (not mean) to avoid skewing by extreme values.",
+      "before": "2563 missing numeric cells",
+      "after": "2563 missing numeric cells",
+      "rows_affected": 2563
+    },
+    {
+      "step": "E",
+      "action": "Fill missing categorical values with mode",
+      "detail": "Missing 'Status' values filled with the most frequent category (Developing).",
+      "before": "0 missing Status values",
+      "after": "0 missing Status values",
+      "rows_affected": 0
+    },
+    {
+      "step": "F",
+      "action": "Clip immunisation % columns to valid range 0\u2013100",
+      "detail": "0 values outside 0\u2013100% found in Hepatitis B, Polio, Diphtheria columns and clipped.",
+      "before": "0 out-of-range immunisation values",
+      "after": "All clipped to 0\u2013100",
+      "rows_affected": 0
+    },
+    {
+      "step": "G",
+      "action": "Clip Income Composition to valid range 0\u20131",
+      "detail": "0 values outside 0\u20131 found and clipped.",
+      "before": "0 out-of-range values",
+      "after": "All clipped to 0\u20131",
+      "rows_affected": 0
+    }
+  ],
+  "final": {
+    "rows": 2938,
+    "missing_cells": 2563,
+    "negative_cells": 0,
+    "duplicates": 0
+  },
+  "col_summary": [
+    {
+      "column": "Country",
+      "dtype": "str",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 193
+    },
+    {
+      "column": "Year",
+      "dtype": "int64",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 16
+    },
+    {
+      "column": "Status",
+      "dtype": "str",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 2
+    },
+    {
+      "column": "Life expectancy",
+      "dtype": "float64",
+      "missing_raw": 10,
+      "missing_clean": 10,
+      "unique": 362
+    },
+    {
+      "column": "Adult Mortality",
+      "dtype": "float64",
+      "missing_raw": 10,
+      "missing_clean": 10,
+      "unique": 425
+    },
+    {
+      "column": "infant deaths",
+      "dtype": "int64",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 209
+    },
+    {
+      "column": "Alcohol",
+      "dtype": "float64",
+      "missing_raw": 194,
+      "missing_clean": 194,
+      "unique": 1076
+    },
+    {
+      "column": "percentage expenditure",
+      "dtype": "float64",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 2328
+    },
+    {
+      "column": "Hepatitis B",
+      "dtype": "float64",
+      "missing_raw": 553,
+      "missing_clean": 553,
+      "unique": 87
+    },
+    {
+      "column": "Measles",
+      "dtype": "int64",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 958
+    },
+    {
+      "column": "BMI",
+      "dtype": "float64",
+      "missing_raw": 34,
+      "missing_clean": 34,
+      "unique": 608
+    },
+    {
+      "column": "under-five deaths",
+      "dtype": "int64",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 252
+    },
+    {
+      "column": "Polio",
+      "dtype": "float64",
+      "missing_raw": 19,
+      "missing_clean": 19,
+      "unique": 73
+    },
+    {
+      "column": "Total expenditure",
+      "dtype": "float64",
+      "missing_raw": 226,
+      "missing_clean": 226,
+      "unique": 818
+    },
+    {
+      "column": "Diphtheria",
+      "dtype": "float64",
+      "missing_raw": 19,
+      "missing_clean": 19,
+      "unique": 81
+    },
+    {
+      "column": "HIV/AIDS",
+      "dtype": "float64",
+      "missing_raw": 0,
+      "missing_clean": 0,
+      "unique": 200
+    },
+    {
+      "column": "GDP",
+      "dtype": "float64",
+      "missing_raw": 448,
+      "missing_clean": 448,
+      "unique": 2490
+    },
+    {
+      "column": "Population",
+      "dtype": "float64",
+      "missing_raw": 652,
+      "missing_clean": 652,
+      "unique": 2278
+    },
+    {
+      "column": "thinness  1-19 years",
+      "dtype": "float64",
+      "missing_raw": 34,
+      "missing_clean": 34,
+      "unique": 200
+    },
+    {
+      "column": "thinness 5-9 years",
+      "dtype": "float64",
+      "missing_raw": 34,
+      "missing_clean": 34,
+      "unique": 207
+    },
+    {
+      "column": "Income composition of resources",
+      "dtype": "float64",
+      "missing_raw": 167,
+      "missing_clean": 167,
+      "unique": 625
+    },
+    {
+      "column": "Schooling",
+      "dtype": "float64",
+      "missing_raw": 163,
+      "missing_clean": 163,
+      "unique": 173
+    }
+  ]
+}

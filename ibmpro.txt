@@ -1,0 +1,35 @@
+I am a data analyst,not a programmner.
+you are my technical head
+
+You handle everything technical
+
+I have a dataset in this folder which i want to do data analysis
+
+Please use Python for the analysis(reading,cleaning,statistics,charts).
+The HTML pages only showing the results .
+Only switch to HTML or javascript
+
+show the table first:fixed view 10 rows,
+scrollable.
+--------------------------------------------------------------------------------------------------------------------------------
+
+i want to have a good story telling so split the screen into 3 windows, left panel(20%)--> ,mostly for navigation,center panel(60%),right panel controls(20%)
+
+---------------------------------------------------------------------------------------------------------------------------------
+section first is about data
+
+Add title and short description of the data Show data table,max of 7 rows fixed,remaining are scrollable....
+
+color code unique,numerical and categorical columns..
+
+and 1 line description of each column down.
+
+--------------------------------------------------------------------------------------------------------------------------------
+   you check for errors in the dataset and clean those errors and describe it here what type of cleaning you have done(before and after)
+if data is already clean,you can just mention it.
+
+-------------------------------------------------------------------------------------------------------
+Next section ,I want to understand Data Distribution,What sort of distribution each columns has...through histograms+box plots.,
+------------------------------------------------------------------------------------------------------
+next section, I want to understand Data correlation how on column affect the other column
+

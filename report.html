@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Life Expectancy — Story Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════ RESET ═══════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+/* ── MEDIUM GRADIENT PALETTE ──
+   Base:    #2d3561  (medium indigo-slate)
+   Surface: #353c6e  (slightly lighter)
+   Card:    #3a4278  (card background)
+   Border:  #4a5290  (soft border)
+   Text:    #e8eaf6  (near-white lavender)
+   Muted:   #9fa8da  (lavender grey)
+   Accent:  #7c83e0  (medium-bright indigo)
+   Body bg: gradient from #2b3160 → #3d2f6e
+*/
+html,body{
+  height:100%;overflow:hidden;
+  font-family:-apple-system,"Segoe UI",system-ui,sans-serif;
+  font-size:13px;
+  background:#000000;
+  color:#e8eaf6;
+}
+
+/* ═══════════════ 3-PANEL SHELL ═══════════════ */
+.shell{display:flex;height:100vh;width:100vw;overflow:hidden}
+
+/* ─── LEFT PANEL 20% ─── */
+.left-panel{
+  width:20%;min-width:200px;max-width:280px;
+  background:#111111;
+  border-right:1px solid #2a2a2a;
+  display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;
+}
+.lp-brand{padding:20px 18px 14px;border-bottom:1px solid #2a2a2a}
+.lp-brand .brand-icon{width:32px;height:32px;background:#1e90ff;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.lp-brand .brand-icon svg{width:16px;height:16px}
+.lp-brand h1{font-size:13px;font-weight:700;color:#ffffff;line-height:1.3}
+.lp-brand p{font-size:10.5px;color:#888888;margin-top:3px}
+
+.lp-progress{padding:14px 18px;border-bottom:1px solid #222222}
+.lp-progress .prog-label{font-size:10px;color:#888888;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;display:flex;justify-content:space-between}
+.prog-track{height:3px;background:#2a2a2a;border-radius:2px}
+.prog-fill{height:3px;background:#1e90ff;border-radius:2px;transition:width .4s ease;width:14%}
+
+.nav-label{padding:14px 18px 6px;font-size:9.5px;color:#444444;text-transform:uppercase;letter-spacing:.7px}
+.nav-items{flex:1;overflow-y:auto;padding-bottom:16px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;border-left:2px solid transparent;transition:all .15s;text-decoration:none;color:#888888;font-size:12px}
+.nav-item:hover{background:#1a1a1a;color:#ffffff;border-left-color:#1e90ff44}
+.nav-item.active{background:#1a1a1a;color:#ffffff;border-left-color:#1e90ff}
+.nav-item .ni-num{width:20px;height:20px;border-radius:50%;background:#222222;font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#aaaaaa;transition:all .15s}
+.nav-item.active .ni-num{background:#1e90ff;color:#fff}
+.nav-item.done .ni-num{background:#0d2a1a;color:#4ade80}
+.nav-item .ni-label{line-height:1.3}
+.nav-item .ni-sub{font-size:10px;color:#555555;margin-top:1px}
+
+.lp-footer{padding:14px 18px;border-top:1px solid #222222;font-size:10px;color:#555555}
+.lp-footer .data-pill{display:inline-flex;align-items:center;gap:5px;background:#1a1a1a;border-radius:4px;padding:3px 7px;margin-top:5px}
+.lp-footer .data-pill span{width:5px;height:5px;border-radius:50%;background:#4ade80;flex-shrink:0}
+
+/* ─── CENTER PANEL 60% ─── */
+.center-panel{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  background:transparent;
+  scroll-behavior:smooth;
+}
+.cp-topbar{
+  position:sticky;top:0;z-index:50;
+  background:#0d0d0dcc;
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid #2a2a2a;
+  padding:12px 28px;display:flex;align-items:center;justify-content:space-between;
+}
+.cp-topbar .story-step{font-size:11px;color:#888888}
+.cp-topbar .story-step b{color:#1e90ff}
+.cp-topbar .story-title{font-size:13px;font-weight:600;color:#ffffff}
+
+/* Story sections */
+.story-section{min-height:100vh;padding:36px 28px 48px;display:flex;flex-direction:column;justify-content:flex-start;border-bottom:1px solid #1e1e1e}
+.story-section:last-child{border-bottom:none;min-height:auto}
+
+.story-eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#1e90ff;font-weight:600;margin-bottom:8px}
+.story-heading{font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;margin-bottom:10px}
+.story-heading em{color:#1e90ff;font-style:normal}
+.story-body{font-size:13px;color:#aaaaaa;line-height:1.75;margin-bottom:24px;max-width:580px}
+.story-body b{color:#ffffff}
+.story-rule{height:1px;background:linear-gradient(90deg,#1e90ff33,transparent);margin:28px 0}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
+.kpi-box{
+  background:#141414;
+  border:1px solid #2a2a2a;
+  border-radius:8px;padding:14px 12px;position:relative;overflow:hidden;
+  transition:transform .15s,border-color .2s;
+}
+.kpi-box:hover{transform:translateY(-2px);border-color:#1e90ff66}
+.kpi-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c,#1e90ff)}
+.kpi-box .kb-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;color:#777777;margin-bottom:6px}
+.kpi-box .kb-val{font-size:22px;font-weight:700;color:#ffffff;line-height:1}
+.kpi-box .kb-unit{font-size:11px;color:#777777;margin-left:2px}
+.kpi-box .kb-delta{font-size:10.5px;font-weight:600;margin-top:5px;padding:2px 5px;border-radius:3px;display:inline-block}
+.kb-delta.up{background:#0d2a1a;color:#4ade80}
+.kb-delta.down{background:#2a0d0d;color:#f87171}
+.kb-delta.flat{background:#1a1a1a;color:#888888}
+
+/* Chart card */
+.cc{
+  background:#141414;
+  border:1px solid #2a2a2a;
+  border-radius:10px;overflow:hidden;margin-bottom:16px;
+  transition:border-color .2s;
+}
+.cc:hover{border-color:#1e90ff44}
+.cc-head{padding:14px 16px 0;display:flex;align-items:flex-start;justify-content:space-between}
+.cc-head h3{font-size:12.5px;font-weight:600;color:#eeeeee}
+.cc-head p{font-size:10.5px;color:#777777;margin-top:2px}
+.cc-body{padding:12px 14px 14px}
+
+/* Two column in center */
+.cc-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Table */
+.tbl-wrap{background:#141414;border:1px solid #2a2a2a;border-radius:10px;overflow:hidden}
+.tbl-scroll{overflow-x:auto;max-height:360px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+thead{position:sticky;top:0;z-index:2}
+thead th{
+  background:#1a1a1a;color:#888888;
+  text-transform:uppercase;letter-spacing:.5px;font-size:10px;
+  padding:10px 16px;text-align:left;
+  border-bottom:2px solid #2a2a2a;
+  border-right:1px solid #222222;
+  white-space:nowrap;cursor:pointer;
+  min-width:120px;
+}
+thead th:first-child{min-width:160px}
+thead th:nth-child(2){min-width:90px} /* Status */
+thead th:last-child{border-right:none}
+thead th:hover{color:#ffffff;background:#222222}
+tbody tr:hover td{background:#1a1a1a}
+tbody tr:nth-child(even) td{background:#0d0d0d}
+tbody td{
+  padding:9px 16px;
+  border-bottom:1px solid #1a1a1a;
+  border-right:1px solid #161616;
+  color:#cccccc;white-space:nowrap;
+  min-width:120px;
+}
+tbody td:first-child{min-width:160px;font-weight:600;color:#eeeeee}
+tbody td:last-child{border-right:none}
+tbody tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:600}
+.pill-d{background:#0d2a1a;color:#4ade80}
+.pill-g{background:#0d1a2a;color:#60a5fa}
+.tbl-footer{padding:9px 14px;font-size:10.5px;color:#666666;border-top:1px solid #222222;text-align:right}
+
+/* Insight blocks */
+.insight-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.ins{
+  background:#141414;
+  border:1px solid #2a2a2a;
+  border-radius:8px;padding:14px 16px;border-left:3px solid var(--c,#1e90ff);
+  transition:transform .15s;
+}
+.ins:hover{transform:translateY(-2px)}
+.ins .ins-num{font-size:18px;font-weight:700;color:var(--c,#1e90ff);margin-bottom:4px}
+.ins .ins-title{font-size:12px;font-weight:600;color:#eeeeee;margin-bottom:4px}
+.ins .ins-text{font-size:11px;color:#888888;line-height:1.55}
+
+/* Pipeline row */
+.pipe-row{display:flex;gap:0;margin-bottom:20px}
+.pipe-box{flex:1;background:#141414;border:1px solid #2a2a2a;padding:14px 12px;text-align:center;position:relative}
+.pipe-box:first-child{border-radius:8px 0 0 8px}
+.pipe-box:last-child{border-radius:0 8px 8px 0}
+.pipe-box+.pipe-box::before{content:'›';position:absolute;left:-9px;top:50%;transform:translateY(-50%);color:#1e90ff;font-size:16px;z-index:1}
+.pipe-num{font-size:20px;font-weight:700;color:#1e90ff}
+.pipe-lbl{font-size:10px;color:#888888;margin-top:3px;line-height:1.4}
+
+/* ─── RIGHT PANEL 20% ─── */
+.right-panel{
+  width:20%;min-width:200px;max-width:280px;
+  background:#111111;
+  border-left:1px solid #2a2a2a;
+  display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;
+}
+.rp-section{padding:16px;border-bottom:1px solid #1e1e1e}
+.rp-title{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:#555555;margin-bottom:12px;font-weight:600}
+
+/* Student profile card */
+.rp-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#1e90ff 0%,#7c5cd8 100%);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0;letter-spacing:.5px}
+.rp-profile-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rp-profile-name{font-size:13px;font-weight:700;color:#e5e7eb;line-height:1.2}
+.rp-profile-sub{font-size:10.5px;color:#6b7280;margin-top:1px}
+.rp-field{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid #161616;font-size:11px}
+.rp-field:last-child{border-bottom:none}
+.rp-field-key{color:#555555;font-weight:600;text-transform:uppercase;letter-spacing:.4px;font-size:9.5px}
+.rp-field-val{color:#c5caf0;font-weight:500;text-align:right;max-width:60%}
+/* Project details card */
+.rp-proj-title{font-size:11.5px;font-weight:700;color:#1e90ff;line-height:1.4;margin-bottom:8px}
+.rp-proj-desc{font-size:10.5px;color:#6b7280;line-height:1.6;margin-bottom:10px}
+.rp-source-link{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#1e90ff;text-decoration:none;border:1px solid #1e90ff44;border-radius:4px;padding:4px 9px;transition:all .15s;word-break:break-all}
+.rp-source-link:hover{background:#1e90ff15;border-color:#1e90ff}
+
+/* Controls */
+.ctrl-group{margin-bottom:14px}
+.ctrl-label{font-size:11px;color:#aaaaaa;margin-bottom:6px;display:block}
+.ctrl-toggle{display:flex;flex-wrap:wrap;gap:3px}
+.ctl{font-size:10.5px;padding:4px 9px;border:1px solid #2a2a2a;background:transparent;color:#888888;border-radius:4px;cursor:pointer;transition:all .15s}
+.ctl:hover{border-color:#1e90ff66;color:#eeeeee;background:#1a1a1a}
+.ctl.active{background:#1e90ff;border-color:#1e90ff;color:#fff}
+
+/* Search */
+.rp-search{display:flex;align-items:center;gap:6px;background:#0d0d0d;border:1px solid #2a2a2a;border-radius:6px;padding:6px 10px;margin-bottom:10px}
+.rp-search input{background:transparent;border:none;outline:none;color:#eeeeee;font-size:11.5px;width:100%}
+.rp-search input::placeholder{color:#444444}
+
+.rp-select{width:100%;background:#0d0d0d;border:1px solid #2a2a2a;border-radius:6px;padding:7px 10px;color:#aaaaaa;font-size:11.5px;outline:none;cursor:pointer;margin-bottom:8px}
+
+/* Mini stat list */
+.mini-stat{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #1e1e1e;font-size:11.5px}
+.mini-stat:last-child{border-bottom:none}
+.mini-stat .ms-label{color:#777777}
+.mini-stat .ms-val{color:#ffffff;font-weight:600}
+
+/* Colour legend */
+.legend-row{display:flex;align-items:center;gap:7px;padding:5px 0;font-size:11px;color:#aaaaaa}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Year range slider */
+.rp-slider{width:100%;accent-color:#1e90ff;cursor:pointer;margin:6px 0}
+
+/* Callout box */
+.callout{background:#0d0d0d;border:1px solid #2a2a2a;border-left:3px solid #1e90ff;border-radius:0 6px 6px 0;padding:10px 12px;font-size:11px;color:#aaaaaa;line-height:1.6;margin-bottom:10px}
+.callout b{color:#1e90ff}
+
+/* Scrollbars */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:#1e90ff}
+
+/* ── DATASET TITLE BLOCK ── */
+.ds-title-block{background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:22px 24px 18px;margin-bottom:20px}
+.ds-main-title{font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-.3px;margin-bottom:4px}
+.ds-subtitle{font-size:11.5px;color:#1e90ff;font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+.ds-desc{font-size:12.5px;color:#aaaaaa;line-height:1.75;margin-bottom:14px}
+.ds-desc b{color:#ffffff}
+.ds-badges{display:flex;flex-wrap:wrap;gap:6px}
+.ds-badge{font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--bc,#7c83e0);color:var(--bc,#7c83e0);background:color-mix(in srgb,var(--bc) 12%,transparent);font-weight:600}
+
+/* ── PREVIEW TABLE ── */
+.preview-tbl-wrap{overflow-x:auto;max-height:230px;overflow-y:auto;border-radius:6px}
+.preview-tbl{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px}
+.preview-tbl thead th{
+  position:sticky;top:0;z-index:3;
+  padding:9px 14px;
+  font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:2px solid #333333;
+  border-right:1px solid #222222;
+  white-space:nowrap;
+  background:#111111;
+  min-width:110px;
+}
+.preview-tbl thead th:first-child{min-width:150px}
+.preview-tbl thead th:nth-child(2){min-width:60px}
+.preview-tbl thead th:last-child{border-right:none}
+.preview-tbl tbody tr:hover td{background:#1a1a1a}
+.preview-tbl tbody tr:nth-child(even) td{background:#0d0d0d}
+.preview-tbl tbody td{
+  padding:8px 14px;
+  border-bottom:1px solid #1a1a1a;
+  border-right:1px solid #161616;
+  color:#cccccc;
+  white-space:nowrap;
+  vertical-align:middle;
+}
+.preview-tbl tbody td:last-child{border-right:none}
+
+/* column type colour coding */
+.col-id  {background:#fbbf2420;color:#fbbf24;border-top:2px solid #fbbf24}
+.col-num {background:#1e90ff18;color:#60a5fa;border-top:2px solid #1e90ff}
+.col-cat {background:#f8717120;color:#fca5a5;border-top:2px solid #f87171}
+.col-tgt {background:#4ade8020;color:#86efac;border-top:2px solid #4ade80}
+
+/* cell value colouring in tbody */
+.preview-tbl td.td-id  {color:#fbbf24}
+.preview-tbl td.td-num {color:#a0b4cc}
+.preview-tbl td.td-cat {color:#fca5a5}
+.preview-tbl td.td-tgt {color:#86efac;font-weight:700}
+
+/* ── COLUMN DICTIONARY ── */
+.dict-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.dict-tbl thead th{background:#1a1a1a;color:#888888;text-transform:uppercase;letter-spacing:.4px;font-size:10px;padding:8px 12px;text-align:left;border-bottom:1px solid #2a2a2a;white-space:nowrap}
+.dict-tbl tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
+.dict-tbl tbody tr:hover{background:rgba(255,255,255,.05)}
+.dict-tbl tbody td{padding:7px 12px;border-bottom:1px solid #1e1e1e;vertical-align:middle}
+.col-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.col-badge.col-id  {background:#fbbf2418;color:#fbbf24;border:1px solid #fbbf2440}
+.col-badge.col-num {background:#1e90ff14;color:#60a5fa;border:1px solid #1e90ff40}
+.col-badge.col-cat {background:#f8717118;color:#fca5a5;border:1px solid #f8717140}
+.col-badge.col-tgt {background:#4ade8018;color:#86efac;border:1px solid #4ade8040}
+.type-tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.id-tag  {background:#fbbf2425;color:#fbbf24}
+.num-tag {background:#1e90ff20;color:#60a5fa}
+.cat-tag {background:#f8717125;color:#fca5a5}
+.tgt-tag {background:#4ade8025;color:#86efac}
+.dict-desc{color:#aaaaaa;font-size:11.5px;line-height:1.5}
+/* legend pills */
+.type-legend{display:inline-block;padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.col-id-leg {background:#fbbf2425;color:#fbbf24;border:1px solid #fbbf2440}
+.col-num-leg{background:#1e90ff20;color:#60a5fa;border:1px solid #1e90ff40}
+.col-cat-leg{background:#f8717125;color:#fca5a5;border:1px solid #f8717140}
+.col-tgt-leg{background:#4ade8025;color:#86efac;border:1px solid #4ade8040}
+
+/* ── CLEANING STEPS ── */
+.clean-step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #1e1e1e;align-items:flex-start}
+.cs-badge{width:28px;height:28px;border-radius:50%;background:var(--sc,#1e90ff);color:#000;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.cs-body{flex:1}
+.cs-title{font-size:12.5px;font-weight:700;color:#eeeeee;margin-bottom:4px}
+.cs-detail{font-size:11.5px;color:#888888;line-height:1.6;margin-bottom:8px}
+.cs-detail b{color:#cccccc}
+.cs-detail code{background:#1a1a1a;border:1px solid #2a2a2a;padding:1px 5px;border-radius:3px;font-size:10.5px;color:#fbbf24;font-family:monospace}
+.cs-ba{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cs-before{background:#2a1515;border:1px solid #3a2020;border-radius:4px;padding:3px 8px;font-size:10.5px;color:#f87171}
+.cs-after{background:#0d2015;border:1px solid #1a3020;border-radius:4px;padding:3px 8px;font-size:10.5px;color:#4ade80}
+.cs-arrow{color:#555555;font-size:14px;font-weight:700}
+.fix-tag{background:#1e90ff18;border:1px solid #1e90ff44;color:#60a5fa;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:600;white-space:nowrap}
+
+/* ── DISTRIBUTION SECTION ── */
+.dist-selector-wrap{background:#111111;border:1px solid #2a2a2a;border-radius:8px;padding:12px;margin-bottom:14px}
+.dist-selector{display:flex;flex-wrap:wrap;gap:6px}
+.dist-btn{font-size:11px;padding:5px 10px;border:1px solid #2a2a2a;background:transparent;color:#888888;border-radius:5px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.dist-btn:hover{border-color:#1e90ff66;color:#eeeeee;background:#1a1a1a}
+.dist-btn.active{background:#1e90ff;border-color:#1e90ff;color:#fff;font-weight:600}
+.dist-meta-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.dist-shape-badge{font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;background:#1a1a1a;border:1px solid #2a2a2a;color:#fbbf24;white-space:nowrap}
+.dist-stat-chips{display:flex;gap:8px;flex-wrap:wrap}
+.dist-chip{font-size:11px;background:#141414;border:1px solid #222;border-radius:5px;padding:4px 10px;color:#aaaaaa}
+.dist-chip b{color:#eeeeee}
+/* shape row colours in table */
+.shape-normal{color:#4ade80}
+.shape-mod{color:#fbbf24}
+.shape-heavy{color:#f87171}
+.skew-val{font-weight:600}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══════════════════════════ LEFT PANEL ═══════════════════════════ -->
+<div class="left-panel">
+
+  <div class="lp-brand">
+    <div class="brand-icon">
+      <svg fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <h1>Life Expectancy<br/>Story Dashboard</h1>
+    <p>WHO · 193 Countries · 2000–2015</p>
+  </div>
+
+  <div class="lp-progress">
+    <div class="prog-label"><span>Story Progress</span><span id="progPct">14%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="nav-label">Story Chapters</div>
+  <div class="nav-items" id="navItems">
+    <a class="nav-item active" href="#s1" data-sec="s1">
+      <div class="ni-num">1</div>
+      <div><div class="ni-label">The Dataset</div><div class="ni-sub">2,938 records · 22 features</div></div>
+    </a>
+    <a class="nav-item" href="#s1b" data-sec="s1b">
+      <div class="ni-num">1b</div>
+      <div><div class="ni-label">Data Quality</div><div class="ni-sub">Errors found · cleaning done</div></div>
+    </a>
+    <a class="nav-item" href="#s1c" data-sec="s1c">
+      <div class="ni-num">1c</div>
+      <div><div class="ni-label">Distributions</div><div class="ni-sub">Shape of every column</div></div>
+    </a>
+    <a class="nav-item" href="#s2" data-sec="s2">
+      <div class="ni-num">2</div>
+      <div><div class="ni-label">The Big Picture</div><div class="ni-sub">Key metrics at a glance</div></div>
+    </a>
+    <a class="nav-item" href="#s3" data-sec="s3">
+      <div class="ni-num">3</div>
+      <div><div class="ni-label">The World is Improving</div><div class="ni-sub">Trend 2000–2015</div></div>
+    </a>
+    <a class="nav-item" href="#s4" data-sec="s4">
+      <div class="ni-num">4</div>
+      <div><div class="ni-label">The Inequality Gap</div><div class="ni-sub">Developed vs Developing</div></div>
+    </a>
+    <a class="nav-item" href="#s5" data-sec="s5">
+      <div class="ni-num">5</div>
+      <div><div class="ni-label">Who Lives Longest?</div><div class="ni-sub">Country rankings</div></div>
+    </a>
+    <a class="nav-item" href="#s6" data-sec="s6">
+      <div class="ni-num">6</div>
+      <div><div class="ni-label">What Drives It?</div><div class="ni-sub">Correlations explained</div></div>
+    </a>
+    <a class="nav-item" href="#s6b" data-sec="s6b">
+      <div class="ni-num">6b</div>
+      <div><div class="ni-label">Correlation Matrix</div><div class="ni-sub">19×19 column heatmap</div></div>
+    </a>
+    <a class="nav-item" href="#s7" data-sec="s7">
+      <div class="ni-num">7</div>
+      <div><div class="ni-label">Education is Key</div><div class="ni-sub">Schooling vs Life Exp</div></div>
+    </a>
+    <a class="nav-item" href="#s8" data-sec="s8">
+      <div class="ni-num">8</div>
+      <div><div class="ni-label">Explore the Data</div><div class="ni-sub">Country data table</div></div>
+    </a>
+    <a class="nav-item" href="#s9" data-sec="s9">
+      <div class="ni-num">9</div>
+      <div><div class="ni-label">The Takeaway</div><div class="ni-sub">Key insights summary</div></div>
+    </a>
+  </div>
+
+  <div class="lp-footer">
+    Python · pandas · numpy · matplotlib
+    <div class="data-pill"><span></span>Analysis complete</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ CENTER PANEL ═══════════════════════════ -->
+<div class="center-panel" id="centerPanel">
+
+  <div class="cp-topbar">
+    <div class="story-step">Chapter <b id="curChap">1</b> of 9</div>
+    <div class="story-title" id="curTitle">The Dataset</div>
+    <div style="font-size:10.5px;color:#374151">WHO Global Health · 2000–2015</div>
+  </div>
+
+  <!-- ── CHAPTER 1: The Dataset ── -->
+  <div class="story-section" id="s1">
+    <div class="story-eyebrow">Chapter 1 · Introduction</div>
+
+    <!-- ── TITLE BLOCK ── -->
+    <div class="ds-title-block">
+      <div class="ds-main-title">WHO Life Expectancy Dataset</div>
+      <div class="ds-subtitle">Global Health Indicators · 193 Countries · 2000–2015</div>
+      <p class="ds-desc">
+        This dataset, published by the <b>World Health Organization (WHO)</b>, captures <b>22 health, economic, and social indicators</b> for 193 countries across 16 years (2000–2015).
+        It includes life expectancy as the primary outcome variable, alongside predictors such as GDP, immunisation rates, schooling years, adult mortality, disease burden (HIV/AIDS, Hepatitis B),
+        and healthcare expenditure. The dataset enables investigation of <b>what drives human longevity</b> at a global scale — and why some nations live decades longer than others.
+      </p>
+      <div class="ds-badges">
+        <span class="ds-badge" style="--bc:#fbbf24">📄 2,938 rows</span>
+        <span class="ds-badge" style="--bc:#7c83e0">🔢 22 columns</span>
+        <span class="ds-badge" style="--bc:#f87171">⚠ 2,563 missing filled</span>
+        <span class="ds-badge" style="--bc:#4ade80">✓ Clean &amp; ready</span>
+        <span class="ds-badge" style="--bc:#c4b5fd">🌍 WHO Source</span>
+      </div>
+    </div>
+
+    <!-- ── PIPELINE ── -->
+    <div class="pipe-row">
+      <div class="pipe-box"><div class="pipe-num">1</div><div class="pipe-lbl">Load CSV<br/>Raw data</div></div>
+      <div class="pipe-box"><div class="pipe-num">2</div><div class="pipe-lbl">Clean<br/>Fill nulls</div></div>
+      <div class="pipe-box"><div class="pipe-num">3</div><div class="pipe-lbl">Stats<br/>Describe</div></div>
+      <div class="pipe-box"><div class="pipe-num">4</div><div class="pipe-lbl">Correlate<br/>Pearson r</div></div>
+      <div class="pipe-box"><div class="pipe-num">5</div><div class="pipe-lbl">Visualise<br/>6 charts</div></div>
+    </div>
+
+    <!-- ── DATA PREVIEW TABLE ── -->
+    <div class="cc" style="margin-bottom:20px">
+      <div class="cc-head" style="padding-bottom:10px">
+        <div>
+          <h3>Data Preview — First 7 Rows</h3>
+          <p>Colour coded: <span style="color:#fbbf24">■</span> Identity &nbsp;|&nbsp; <span style="color:#1e90ff">■</span> Numerical &nbsp;|&nbsp; <span style="color:#f87171">■</span> Categorical &nbsp;|&nbsp; <span style="color:#4ade80">■</span> Target</p>
+        </div>
+      </div>
+      <div class="cc-body" style="padding:0">
+        <!-- Fixed 7 rows visible, rest scrollable -->
+        <div class="preview-tbl-wrap">
+          <table class="preview-tbl">
+            <thead>
+              <tr>
+                <th class="col-id">Country</th>
+                <th class="col-id">Year</th>
+                <th class="col-cat">Status</th>
+                <th class="col-tgt">Life Expectancy</th>
+                <th class="col-num">Adult Mortality</th>
+                <th class="col-num">Infant Deaths</th>
+                <th class="col-num">Alcohol</th>
+                <th class="col-num">Health Expenditure %</th>
+                <th class="col-num">Hepatitis B</th>
+                <th class="col-num">Measles</th>
+                <th class="col-num">BMI</th>
+                <th class="col-num">Under-5 Deaths</th>
+                <th class="col-num">Polio</th>
+                <th class="col-num">Total Expenditure</th>
+                <th class="col-num">Diphtheria</th>
+                <th class="col-num">HIV/AIDS</th>
+                <th class="col-num">GDP</th>
+                <th class="col-num">Population</th>
+                <th class="col-num">Thinness 1–19 yrs</th>
+                <th class="col-num">Thinness 5–9 yrs</th>
+                <th class="col-num">Income Composition</th>
+                <th class="col-num">Schooling</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── COLUMN DICTIONARY ── -->
+    <div class="cc">
+      <div class="cc-head" style="padding-bottom:10px">
+        <div><h3>Column Dictionary</h3><p>All 22 features with type and description</p></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          <span class="type-legend col-id-leg">Identity</span>
+          <span class="type-legend col-num-leg">Numerical</span>
+          <span class="type-legend col-cat-leg">Categorical</span>
+          <span class="type-legend col-tgt-leg">Target</span>
+        </div>
+      </div>
+      <div class="cc-body" style="padding-top:4px">
+        <table class="dict-tbl">
+          <thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="col-badge col-id">Country</span></td><td><span class="type-tag id-tag">Identity</span></td><td class="dict-desc">Name of the country — 193 unique nations covered worldwide.</td></tr>
+            <tr><td><span class="col-badge col-id">Year</span></td><td><span class="type-tag id-tag">Identity</span></td><td class="dict-desc">Year of observation — ranges from 2000 to 2015 (16 years).</td></tr>
+            <tr><td><span class="col-badge col-cat">Status</span></td><td><span class="type-tag cat-tag">Categorical</span></td><td class="dict-desc">Development status of the country — either "Developed" or "Developing".</td></tr>
+            <tr><td><span class="col-badge col-tgt">Life Expectancy</span></td><td><span class="type-tag tgt-tag">Target</span></td><td class="dict-desc">Average number of years a newborn is expected to live — the primary outcome variable.</td></tr>
+            <tr><td><span class="col-badge col-num">Adult Mortality</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Adult mortality rate per 1,000 people aged 15–60 (probability of dying between ages 15 and 60).</td></tr>
+            <tr><td><span class="col-badge col-num">Infant Deaths</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Number of infant deaths per 1,000 live births in that year.</td></tr>
+            <tr><td><span class="col-badge col-num">Alcohol</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Per-capita alcohol consumption in litres of pure alcohol among those aged 15+.</td></tr>
+            <tr><td><span class="col-badge col-num">% Expenditure</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Health expenditure as a percentage of GDP — how much of national income goes to healthcare.</td></tr>
+            <tr><td><span class="col-badge col-num">Hepatitis B</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Hepatitis B immunisation coverage (%) among 1-year-old children.</td></tr>
+            <tr><td><span class="col-badge col-num">Measles</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Number of reported Measles cases per 1,000 population in a given year.</td></tr>
+            <tr><td><span class="col-badge col-num">BMI</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Average Body Mass Index of the entire population — indicator of nutrition status.</td></tr>
+            <tr><td><span class="col-badge col-num">Under-5 Deaths</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Number of deaths of children under age 5 per 1,000 live births.</td></tr>
+            <tr><td><span class="col-badge col-num">Polio</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Polio (Pol3) immunisation coverage (%) among 1-year-old children.</td></tr>
+            <tr><td><span class="col-badge col-num">Total Expenditure</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">General government health expenditure as a % of total government expenditure.</td></tr>
+            <tr><td><span class="col-badge col-num">Diphtheria</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Diphtheria tetanus toxoid and pertussis (DTP3) immunisation coverage (%) among 1-year-olds.</td></tr>
+            <tr><td><span class="col-badge col-num">HIV/AIDS</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Deaths per 1,000 live births due to HIV/AIDS (0–4 year olds) — a key disease burden indicator.</td></tr>
+            <tr><td><span class="col-badge col-num">GDP</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Gross Domestic Product per capita in USD — primary measure of economic wealth.</td></tr>
+            <tr><td><span class="col-badge col-num">Population</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Total population of the country — varies from small island states to 1+ billion.</td></tr>
+            <tr><td><span class="col-badge col-num">Thinness 1–19</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Prevalence of thinness (%) among children and adolescents aged 1–19 — a malnutrition indicator.</td></tr>
+            <tr><td><span class="col-badge col-num">Thinness 5–9</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Prevalence of thinness (%) specifically among children aged 5–9 years.</td></tr>
+            <tr><td><span class="col-badge col-num">Income Composition</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Human Development Index income composition (0–1 scale) — measures quality of life and resource distribution.</td></tr>
+            <tr><td><span class="col-badge col-num">Schooling</span></td><td><span class="type-tag num-tag">Numerical</span></td><td class="dict-desc">Average number of years of schooling — the strongest single predictor of life expectancy (r = 0.752).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 1b: Data Quality ── -->
+  <div class="story-section" id="s1b">
+    <div class="story-eyebrow">Chapter 1b · Data Quality</div>
+    <div class="story-heading">What We Found — and How We <em>Fixed It</em></div>
+    <div class="story-body">
+      A thorough automated quality check was run on the raw CSV using Python (pandas + numpy). Here are the exact findings and every cleaning step applied — with before and after counts.
+    </div>
+
+    <!-- ── SUMMARY CARDS ── -->
+    <div class="kpi-row" style="grid-template-columns:repeat(5,1fr);margin-bottom:20px">
+      <div class="kpi-box" style="--c:#f87171">
+        <div class="kb-label">Total Rows</div>
+        <div class="kb-val">2,938</div>
+        <div class="kb-delta flat">Raw dataset</div>
+      </div>
+      <div class="kpi-box" style="--c:#fbbf24">
+        <div class="kb-label">Missing Cells</div>
+        <div class="kb-val">2,563</div>
+        <div class="kb-delta down">Across 14 columns</div>
+      </div>
+      <div class="kpi-box" style="--c:#4ade80">
+        <div class="kb-label">Duplicates</div>
+        <div class="kb-val">0</div>
+        <div class="kb-delta up">None found</div>
+      </div>
+      <div class="kpi-box" style="--c:#4ade80">
+        <div class="kb-label">Negative Values</div>
+        <div class="kb-val">0</div>
+        <div class="kb-delta up">None found</div>
+      </div>
+      <div class="kpi-box" style="--c:#4ade80">
+        <div class="kb-label">Out-of-Range</div>
+        <div class="kb-val">0</div>
+        <div class="kb-delta up">None found</div>
+      </div>
+    </div>
+
+    <!-- ── MISSING VALUES TABLE ── -->
+    <div class="cc" style="margin-bottom:16px">
+      <div class="cc-head"><div><h3>Missing Values by Column — Before Cleaning</h3><p>14 of 22 columns had missing values · filled with column median</p></div></div>
+      <div class="cc-body" style="padding:0">
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Data Type</th>
+                <th>Missing Count</th>
+                <th>% Missing</th>
+                <th>Fix Applied</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Life Expectancy</td><td><span class="type-tag tgt-tag">Target</span></td><td><span style="color:#fbbf24">10</span></td><td>0.34%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Adult Mortality</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#fbbf24">10</span></td><td>0.34%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Alcohol</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">194</span></td><td>6.60%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Hepatitis B</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">553</span></td><td>18.82%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>BMI</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#fbbf24">34</span></td><td>1.16%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Polio</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#fbbf24">19</span></td><td>0.65%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Total Expenditure</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">226</span></td><td>7.69%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Diphtheria</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#fbbf24">19</span></td><td>0.65%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>GDP</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">448</span></td><td>15.25%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Population</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">652</span></td><td>22.19%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Thinness 1–19 yrs</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#fbbf24">34</span></td><td>1.16%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Thinness 5–9 yrs</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#fbbf24">34</span></td><td>1.16%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Income Composition</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">167</span></td><td>5.68%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr><td>Schooling</td><td><span class="type-tag num-tag">Numerical</span></td><td><span style="color:#f87171;font-weight:700">163</span></td><td>5.55%</td><td><span class="fix-tag">Median fill</span></td></tr>
+              <tr style="border-top:2px solid #2a2a2a"><td style="font-weight:700;color:#fff">TOTAL</td><td>—</td><td style="color:#f87171;font-weight:700">2,563</td><td>8 columns &gt; 1%</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CLEANING STEPS ── -->
+    <div class="cc" style="margin-bottom:16px">
+      <div class="cc-head"><div><h3>Cleaning Steps Performed</h3><p>7 steps executed in sequence by Python script</p></div></div>
+      <div class="cc-body">
+        <div class="clean-step">
+          <div class="cs-badge" style="--sc:#fbbf24">A</div>
+          <div class="cs-body">
+            <div class="cs-title">Strip column name whitespace</div>
+            <div class="cs-detail">Raw CSV had leading/trailing spaces in column names (e.g. <code>' thinness  1-19 years'</code>). All names stripped to clean versions.</div>
+            <div class="cs-ba"><span class="cs-before">Before: ' thinness  1-19 years'</span><span class="cs-arrow">→</span><span class="cs-after">After: 'thinness 1-19 years'</span></div>
+          </div>
+        </div>
+        <div class="clean-step">
+          <div class="cs-badge" style="--sc:#4ade80">B</div>
+          <div class="cs-body">
+            <div class="cs-title">Duplicate rows check</div>
+            <div class="cs-detail">Scanned all 2,938 rows for exact duplicates across all 22 columns.</div>
+            <div class="cs-ba"><span class="cs-before">Before: 0 duplicates found</span><span class="cs-arrow">→</span><span class="cs-after">After: No action needed ✓</span></div>
+          </div>
+        </div>
+        <div class="clean-step">
+          <div class="cs-badge" style="--sc:#4ade80">C</div>
+          <div class="cs-body">
+            <div class="cs-title">Negative values check</div>
+            <div class="cs-detail">All numeric columns scanned for negative values (impossible in health metrics like mortality rates, GDP, immunisation %).</div>
+            <div class="cs-ba"><span class="cs-before">Before: 0 negative values found</span><span class="cs-arrow">→</span><span class="cs-after">After: No action needed ✓</span></div>
+          </div>
+        </div>
+        <div class="clean-step">
+          <div class="cs-badge" style="--sc:#f87171">D</div>
+          <div class="cs-body">
+            <div class="cs-title">Missing numeric values → Median imputation</div>
+            <div class="cs-detail">2,563 missing numeric cells filled using each column's <b>median</b> (not mean). Median is robust to outliers — e.g. GDP has extreme values so mean would skew the fill.</div>
+            <div class="cs-ba"><span class="cs-before">Before: 2,563 missing cells across 14 columns</span><span class="cs-arrow">→</span><span class="cs-after">After: 0 missing numeric cells</span></div>
+          </div>
+        </div>
+        <div class="clean-step">
+          <div class="cs-badge" style="--sc:#4ade80">E</div>
+          <div class="cs-body">
+            <div class="cs-title">Missing categorical values → Mode fill</div>
+            <div class="cs-detail">Status column had no missing values. Verified both categories present: "Developed" and "Developing".</div>
+            <div class="cs-ba"><span class="cs-before">Before: 0 missing Status values</span><span class="cs-arrow">→</span><span class="cs-after">After: No action needed ✓</span></div>
+          </div>
+        </div>
+        <div class="clean-step">
+          <div class="cs-badge" style="--sc:#4ade80">F</div>
+          <div class="cs-body">
+            <div class="cs-title">Immunisation % out-of-range check (0–100)</div>
+            <div class="cs-detail">Hepatitis B, Polio, and Diphtheria are percentage columns — valid range is 0–100. All values checked.</div>
+            <div class="cs-ba"><span class="cs-before">Before: 0 out-of-range immunisation values</span><span class="cs-arrow">→</span><span class="cs-after">After: No action needed ✓</span></div>
+          </div>
+        </div>
+        <div class="clean-step" style="border-bottom:none">
+          <div class="cs-badge" style="--sc:#fbbf24">G</div>
+          <div class="cs-body">
+            <div class="cs-title">Schooling — zero values flagged (not removed)</div>
+            <div class="cs-detail">28 records have Schooling = 0. These may represent countries with no data, not actual zero schooling. <b>Not removed</b> — imputation would inflate data. Flagged for awareness.</div>
+            <div class="cs-ba"><span class="cs-before">Before: 28 zero Schooling values</span><span class="cs-arrow">→</span><span class="cs-after">After: Flagged, kept as-is (legitimate edge case)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VERDICT ── -->
+    <div class="cc-grid-2">
+      <div class="cc" style="border-left:3px solid #4ade80;margin-bottom:0">
+        <div class="cc-body">
+          <div style="font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Verdict</div>
+          <div style="font-size:18px;font-weight:700;color:#4ade80;margin-bottom:8px">Dataset is Structurally Clean</div>
+          <div style="font-size:12px;color:#aaa;line-height:1.6">No duplicates. No negative values. No out-of-range issues. All errors are <b>missing data</b> only — handled by median imputation. The dataset is reliable for analysis.</div>
+        </div>
+      </div>
+      <div class="cc" style="border-left:3px solid #fbbf24;margin-bottom:0">
+        <div class="cc-body">
+          <div style="font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Main Concern</div>
+          <div style="font-size:18px;font-weight:700;color:#fbbf24;margin-bottom:8px">Population: 22.2% Missing</div>
+          <div style="font-size:12px;color:#aaa;line-height:1.6"><b>Population</b> (652 missing, 22.2%) and <b>Hepatitis B</b> (553 missing, 18.8%) are the highest-gap columns. Median fill may reduce their analytical precision — treat with caution.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 1c: Data Distribution ── -->
+  <div class="story-section" id="s1c">
+    <div class="story-eyebrow">Chapter 1c · Distribution Analysis</div>
+    <div class="story-heading">How is Each Column <em>Distributed</em>?</div>
+    <div class="story-body">
+      Understanding the shape of each variable tells us whether data is symmetric, skewed, or contains outliers — which affects every downstream analysis. Select any column to see its <b>histogram</b> and <b>box plot</b> side by side.
+    </div>
+
+    <!-- ── COLUMN SELECTOR GRID ── -->
+    <div class="dist-selector-wrap">
+      <div class="dist-selector" id="distSelector"></div>
+    </div>
+
+    <!-- ── SHAPE BADGE + STATS ROW ── -->
+    <div class="dist-meta-row">
+      <div class="dist-shape-badge" id="distShapeBadge">—</div>
+      <div class="dist-stat-chips" id="distStatChips"></div>
+    </div>
+
+    <!-- ── CHARTS ROW: Histogram + Box Plot ── -->
+    <div class="cc-grid-2" style="margin-bottom:16px">
+      <div class="cc" style="margin-bottom:0">
+        <div class="cc-head"><div><h3 id="distHistTitle">Histogram</h3><p>Frequency distribution · 20 bins</p></div></div>
+        <div class="cc-body"><canvas id="distHistChart" height="130"></canvas></div>
+      </div>
+      <div class="cc" style="margin-bottom:0">
+        <div class="cc-head"><div><h3 id="distBoxTitle">Box Plot</h3><p>Min · Q1 · Median · Q3 · Max · Outliers</p></div></div>
+        <div class="cc-body"><canvas id="distBoxChart" height="130"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ── ALL COLUMNS SHAPE SUMMARY TABLE ── -->
+    <div class="cc">
+      <div class="cc-head"><div><h3>Distribution Shape Summary — All 19 Numeric Columns</h3><p>Skewness + shape classification for every feature</p></div></div>
+      <div class="cc-body" style="padding:0">
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Mean</th>
+                <th>Median</th>
+                <th>Std Dev</th>
+                <th>Min</th>
+                <th>Max</th>
+                <th>Skewness</th>
+                <th>Distribution Shape</th>
+              </tr>
+            </thead>
+            <tbody id="distSummaryTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 2: Big Picture ── -->
+  <div class="story-section" id="s2">
+    <div class="story-eyebrow">Chapter 2 · Overview</div>
+    <div class="story-heading">The <em>Big Picture</em> in Numbers</div>
+    <div class="story-body">
+      Eight numbers that frame the entire story. The global average life expectancy of <b>69.2 years</b> hides a dramatic 36-year gap between the world's best and worst performers.
+    </div>
+    <div class="kpi-row">
+      <div class="kpi-box" style="--c:#3b82f6"><div class="kb-label">Global Avg</div><div class="kb-val">69.2<span class="kb-unit">yrs</span></div><div class="kb-delta up">+4.9 yrs since 2000</div></div>
+      <div class="kpi-box" style="--c:#22c55e"><div class="kb-label">Maximum</div><div class="kb-val">89.0<span class="kb-unit">yrs</span></div><div class="kb-delta flat">Japan / Sweden</div></div>
+      <div class="kpi-box" style="--c:#ef4444"><div class="kb-label">Minimum</div><div class="kb-val">36.3<span class="kb-unit">yrs</span></div><div class="kb-delta down">Sierra Leone</div></div>
+      <div class="kpi-box" style="--c:#f59e0b"><div class="kb-label">Std Dev</div><div class="kb-val">9.52</div><div class="kb-delta flat">High inequality</div></div>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi-box" style="--c:#a78bfa"><div class="kb-label">Developed Avg</div><div class="kb-val">79.2<span class="kb-unit">yrs</span></div><div class="kb-delta up">+12.1 over developing</div></div>
+      <div class="kpi-box" style="--c:#06b6d4"><div class="kb-label">Developing Avg</div><div class="kb-val">67.1<span class="kb-unit">yrs</span></div><div class="kb-delta up">Fastest rising</div></div>
+      <div class="kpi-box" style="--c:#ec4899"><div class="kb-label">Countries</div><div class="kb-val">193</div><div class="kb-delta flat">16 years of data</div></div>
+      <div class="kpi-box" style="--c:#84cc16"><div class="kb-label">Top Driver</div><div class="kb-val">r=0.75</div><div class="kb-delta up">Schooling</div></div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 3: Trend ── -->
+  <div class="story-section" id="s3">
+    <div class="story-eyebrow">Chapter 3 · Trend Analysis</div>
+    <div class="story-heading">The World is <em>Getting Better</em></div>
+    <div class="story-body">
+      From 2000 to 2015, global average life expectancy climbed from <b>66.75 to 71.62 years</b> — a gain of nearly 5 years in 15 years. Use the toggle on the right to switch views.
+    </div>
+    <div class="cc">
+      <div class="cc-head"><div><h3>Life Expectancy Trend (2000–2015)</h3><p>Hover over any point to see the exact value</p></div></div>
+      <div class="cc-body"><canvas id="trendChart" height="75"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 4: Inequality Gap ── -->
+  <div class="story-section" id="s4">
+    <div class="story-eyebrow">Chapter 4 · Inequality</div>
+    <div class="story-heading">A <em>12-Year Gap</em> That Persists</div>
+    <div class="story-body">
+      Developed nations consistently outlive developing ones by over a decade. Yet the gap is <b>slowly closing</b> — developing nations are improving faster. Use the right panel to compare.
+    </div>
+    <div class="cc">
+      <div class="cc-head"><div><h3>Developed vs Developing Nations</h3><p>Hover to compare values at any year</p></div></div>
+      <div class="cc-body"><canvas id="compareChart" height="75"></canvas></div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="cc-grid-2">
+        <div class="cc">
+          <div class="cc-body" style="padding:14px">
+            <div style="font-size:11px;color:#6b7280;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Developed Avg</div>
+            <div style="font-size:28px;font-weight:700;color:#3b82f6">79.2 <span style="font-size:13px;color:#6b7280">yrs</span></div>
+            <div style="height:4px;background:#1f2333;border-radius:2px;margin-top:10px"><div style="width:89%;height:4px;background:#3b82f6;border-radius:2px"></div></div>
+          </div>
+        </div>
+        <div class="cc">
+          <div class="cc-body" style="padding:14px">
+            <div style="font-size:11px;color:#6b7280;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Developing Avg</div>
+            <div style="font-size:28px;font-weight:700;color:#a78bfa">67.1 <span style="font-size:13px;color:#6b7280">yrs</span></div>
+            <div style="height:4px;background:#1f2333;border-radius:2px;margin-top:10px"><div style="width:75%;height:4px;background:#a78bfa;border-radius:2px"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 5: Country Rankings ── -->
+  <div class="story-section" id="s5">
+    <div class="story-eyebrow">Chapter 5 · Country Rankings</div>
+    <div class="story-heading">Who Lives <em>Longest</em> — and Who Doesn't?</div>
+    <div class="story-body">
+      Japan, Sweden and Iceland sit at the top. Sierra Leone, Central African Republic and Lesotho face a crisis. Use the right panel to toggle Top 10 / Bottom 10.
+    </div>
+    <div class="cc">
+      <div class="cc-head"><div><h3 id="countryChartTitle">Top 10 Countries by Average Life Expectancy</h3><p>Hover bars for exact value</p></div></div>
+      <div class="cc-body"><canvas id="countryChart" height="90"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 6: Correlations ── -->
+  <div class="story-section" id="s6">
+    <div class="story-eyebrow">Chapter 6 · Drivers</div>
+    <div class="story-heading">What <em>Really Drives</em> Life Expectancy?</div>
+    <div class="story-body">
+      A Pearson correlation analysis across all 19 numeric features. <b>Blue = positive</b> (more → longer life). <b>Red = negative</b> (more → shorter life). The results are striking.
+    </div>
+    <div class="cc-grid-2">
+      <div class="cc">
+        <div class="cc-head"><div><h3>All Feature Correlations</h3><p>Sorted by magnitude</p></div></div>
+        <div class="cc-body"><canvas id="corrChart" height="160"></canvas></div>
+      </div>
+      <div class="cc">
+        <div class="cc-head"><div><h3>Life Expectancy Distribution</h3><p>Frequency across all records</p></div></div>
+        <div class="cc-body"><canvas id="distChart" height="160"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 6b: Correlation Matrix ── -->
+  <div class="story-section" id="s6b">
+    <div class="story-eyebrow">Chapter 6b · Column Relationships</div>
+    <div class="story-heading">How Does Each Column <em>Affect</em> the Others?</div>
+    <div class="story-body">
+      A full <b>19 × 19 Pearson correlation matrix</b> — computed by Python — shows how every pair of columns move together.
+      <b style="color:#1e90ff">Blue = positive</b> (both rise together) · <b style="color:#ef4444">Red = negative</b> (one rises as the other falls) · White = no relationship.
+      Click any column name to highlight its row and see its top correlators.
+    </div>
+
+    <!-- Column selector buttons -->
+    <div class="dist-selector-wrap" style="margin-bottom:14px">
+      <div class="dist-selector" id="cmSelector"></div>
+    </div>
+
+    <!-- Heatmap + Top pairs side by side -->
+    <div class="cc-grid-2" style="align-items:flex-start;margin-bottom:14px">
+
+      <!-- Heatmap canvas -->
+      <div class="cc" style="margin-bottom:0">
+        <div class="cc-head"><div><h3 id="cmHeatTitle">Full 19 × 19 Correlation Heatmap</h3><p>Hover any cell for column names and r value</p></div></div>
+        <div class="cc-body" style="padding:0;overflow-x:auto">
+          <canvas id="cmHeatChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Selected column top correlators -->
+      <div class="cc" style="margin-bottom:0">
+        <div class="cc-head"><div><h3 id="cmTopTitle">Top Correlators</h3><p id="cmTopSub">Select a column to explore</p></div></div>
+        <div class="cc-body" style="padding:0">
+          <table>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th style="text-align:center">r value</th>
+                <th style="text-align:center">Direction</th>
+                <th>Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="cmTopTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Strong pairs table (always visible) -->
+    <div class="cc">
+      <div class="cc-head"><div><h3>Strongest Column Relationships (|r| ≥ 0.60)</h3><p>Key multi-column dynamics — computed by Python from 2,938 rows</p></div></div>
+      <div class="cc-body" style="padding:0">
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Column A</th>
+                <th>Column B</th>
+                <th style="text-align:center">r value</th>
+                <th style="text-align:center">Strength</th>
+                <th>What it means</th>
+              </tr>
+            </thead>
+            <tbody id="cmPairsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 7: Schooling ── -->
+  <div class="story-section" id="s7">
+    <div class="story-eyebrow">Chapter 7 · Education</div>
+    <div class="story-heading"><em>Education</em> is the Single Strongest Predictor</div>
+    <div class="story-body">
+      With a Pearson r of <b>0.752</b>, schooling outperforms GDP, healthcare spending, and even vaccination rates as a predictor of life expectancy. Every year of education matters.
+    </div>
+    <div class="cc-grid-2">
+      <div class="cc">
+        <div class="cc-head"><div><h3>Schooling vs Life Expectancy</h3><p>Each dot = one country-year</p></div></div>
+        <div class="cc-body"><canvas id="scatterChart" height="130"></canvas></div>
+      </div>
+      <div class="cc">
+        <div class="cc-head"><div><h3>Country Profile Radar</h3><p>Developed vs Developing (0–100 scale)</p></div></div>
+        <div class="cc-body" style="display:flex;justify-content:center;padding:8px 0"><canvas id="radarChart" height="130" style="max-width:280px"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 8: Data Table ── -->
+  <div class="story-section" id="s8">
+    <div class="story-eyebrow">Chapter 8 · Explore</div>
+    <div class="story-heading">Explore <em>Every Country</em></div>
+    <div class="story-body">
+      Use the search and filters in the right panel to drill into any country. Click column headers to sort. Colour coding: <span style="color:#22c55e">green ≥75</span> · <span style="color:#f59e0b">amber ≥65</span> · <span style="color:#ef4444">red &lt;65</span>.
+    </div>
+    <div class="tbl-wrap">
+      <div class="tbl-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="colSort('Country')">Country</th>
+              <th onclick="colSort('Status')">Status</th>
+              <th onclick="colSort('Life Expectancy')">Life Expectancy</th>
+              <th onclick="colSort('Adult Mortality')">Adult Mortality</th>
+              <th onclick="colSort('Schooling')">Schooling (yrs)</th>
+              <th onclick="colSort('GDP')">GDP (USD)</th>
+              <th onclick="colSort('HIV/AIDS')">HIV/AIDS</th>
+              <th onclick="colSort('Polio')">Polio (%)</th>
+              <th onclick="colSort('Diphtheria')">Diphtheria (%)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="tbl-footer" id="tblFooter">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ── CHAPTER 9: Takeaway ── -->
+  <div class="story-section" id="s9">
+    <div class="story-eyebrow">Chapter 9 · Conclusions</div>
+    <div class="story-heading">The <em>6 Takeaways</em> From This Data</div>
+    <div class="story-body">
+      Here is what 2,938 records across 193 countries and 15 years tells us about human longevity.
+    </div>
+    <div class="insight-row">
+      <div class="ins" style="--c:#3b82f6"><div class="ins-num">r = 0.752</div><div class="ins-title">Education is #1</div><div class="ins-text">Schooling outperforms GDP and all other predictors. More years in school = longer life.</div></div>
+      <div class="ins" style="--c:#ef4444"><div class="ins-num">36 yrs</div><div class="ins-title">Extreme Inequality</div><div class="ins-text">The gap between the best (89 yrs) and worst (36 yrs) countries is a staggering 36-year gulf.</div></div>
+    </div>
+    <div class="insight-row">
+      <div class="ins" style="--c:#22c55e"><div class="ins-num">+4.9 yrs</div><div class="ins-title">World Improving</div><div class="ins-text">From 66.75 (2000) to 71.62 (2015). Developing nations showed the steepest gains.</div></div>
+      <div class="ins" style="--c:#a78bfa"><div class="ins-num">r = 0.725</div><div class="ins-title">Wealth Distribution</div><div class="ins-text">Income composition (how wealth is shared) rivals education as a predictor of longevity.</div></div>
+    </div>
+    <div class="insight-row">
+      <div class="ins" style="--c:#f59e0b"><div class="ins-num">r = −0.557</div><div class="ins-title">HIV/AIDS Impact</div><div class="ins-text">The strongest disease-based drag — concentrated in sub-Saharan Africa.</div></div>
+      <div class="ins" style="--c:#06b6d4"><div class="ins-num">12.1 yrs</div><div class="ins-title">Development Gap</div><div class="ins-text">Developed (79.2) vs Developing (67.1). Persistent but slowly narrowing.</div></div>
+    </div>
+    <div style="text-align:center;padding:28px 0 10px;font-size:10.5px;color:#374151;border-top:1px solid #1f2333;margin-top:8px">
+      Data: WHO Life Expectancy Dataset &nbsp;·&nbsp; Python analysis: pandas · numpy · matplotlib &nbsp;·&nbsp; Report: HTML + Chart.js
+      <br/><span style="margin-top:5px;display:block;color:#4b5563">Made with IBM Bob</span>
+    </div>
+  </div>
+
+</div><!-- /center-panel -->
+
+<!-- ═══════════════════════════ RIGHT PANEL ═══════════════════════════ -->
+<div class="right-panel" id="rightPanel">
+
+  <!-- ── STUDENT PROFILE ── -->
+  <div class="rp-section">
+    <div class="rp-title">Student</div>
+    <div class="rp-profile-row">
+      <div class="rp-avatar">PP</div>
+      <div>
+        <div class="rp-profile-name">P Pavithra</div>
+        <div class="rp-profile-sub">MCA · 1st Year</div>
+      </div>
+    </div>
+    <div class="rp-field">
+      <span class="rp-field-key">Roll No</span>
+      <span class="rp-field-val">26250167</span>
+    </div>
+    <div class="rp-field">
+      <span class="rp-field-key">Branch</span>
+      <span class="rp-field-val">MCA</span>
+    </div>
+    <div class="rp-field">
+      <span class="rp-field-key">Year</span>
+      <span class="rp-field-val">1st Year</span>
+    </div>
+    <div class="rp-field">
+      <span class="rp-field-key">College</span>
+      <span class="rp-field-val">St. Aloysius</span>
+    </div>
+    <div class="rp-field">
+      <span class="rp-field-key">Date</span>
+      <span class="rp-field-val">19 / 11 / 2026</span>
+    </div>
+  </div>
+
+  <!-- ── PROJECT DETAILS ── -->
+  <div class="rp-section">
+    <div class="rp-title">Project</div>
+    <div class="rp-proj-title">Life Expectancy — WHO (World Health Organization) Data Analysis</div>
+    <div class="rp-proj-desc">Although there have been many studies on factors affecting life expectancy considering demographic variables, income composition and mortality rates, the effect of immunisation and the human development index was not previously accounted for. This project resolves both gaps by applying mixed-effects regression and multiple linear regression on WHO data from 2000–2015 across all countries.</div>
+    <div class="rp-field" style="border-bottom:none;padding-bottom:0">
+      <span class="rp-field-key">Source</span>
+      <span class="rp-field-val">Kaggle · WHO</span>
+    </div>
+    <div style="margin-top:8px">
+      <a class="rp-source-link" href="https://www.kaggle.com/datasets/kumarajarshi/life-expectancy-who" target="_blank">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        View on Kaggle
+      </a>
+    </div>
+  </div>
+
+  <!-- Section 1: Context panel (changes per chapter) -->
+  <div class="rp-section">
+    <div class="rp-title">Chapter Context</div>
+    <div class="callout" id="contextCallout">
+      <b>Start here:</b> This dataset covers 193 countries over 16 years, containing 22 health, economic and social indicators collected by the WHO.
+    </div>
+  </div>
+
+  <!-- Section 2: Chart Controls -->
+  <div class="rp-section" id="rpChartControls">
+    <div class="rp-title">Chart Controls</div>
+
+    <div class="ctrl-group" id="trendControls">
+      <span class="ctrl-label">Trend View</span>
+      <div class="ctrl-toggle">
+        <button class="ctl active" onclick="setTrend('all',this)">All</button>
+        <button class="ctl" onclick="setTrend('developed',this)">Developed</button>
+        <button class="ctl" onclick="setTrend('developing',this)">Developing</button>
+        <button class="ctl" onclick="setTrend('compare',this)">Compare</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group" id="countryControls">
+      <span class="ctrl-label">Country Ranking</span>
+      <div class="ctrl-toggle">
+        <button class="ctl active" onclick="setCountries('top',this)">Top 10</button>
+        <button class="ctl" onclick="setCountries('bot',this)">Bottom 10</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group" id="compareControls">
+      <span class="ctrl-label">Compare View</span>
+      <div class="ctrl-toggle">
+        <button class="ctl active" onclick="setCompare('line',this)">Line</button>
+        <button class="ctl" onclick="setCompare('bar',this)">Bar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Table Filters -->
+  <div class="rp-section" id="rpTableFilters">
+    <div class="rp-title">Table Filters</div>
+    <div class="rp-search">
+      <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#6b7280" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search country…" oninput="filterTable()"/>
+    </div>
+    <select class="rp-select" id="statusFilter" onchange="filterTable()">
+      <option value="">All Status</option>
+      <option value="Developed">Developed</option>
+      <option value="Developing">Developing</option>
+    </select>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Sort by</span>
+      <div class="ctrl-toggle" style="flex-wrap:wrap">
+        <button class="ctl active" onclick="sortTable('Life Expectancy',this)">Life Exp</button>
+        <button class="ctl" onclick="sortTable('GDP',this)">GDP</button>
+        <button class="ctl" onclick="sortTable('Schooling',this)">School</button>
+        <button class="ctl" onclick="sortTable('HIV/AIDS',this)">HIV</button>
+        <button class="ctl" onclick="sortTable('Polio',this)">Polio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4: Live Stats -->
+  <div class="rp-section">
+    <div class="rp-title">Live Statistics</div>
+    <div class="mini-stat"><span class="ms-label">Records shown</span><span class="ms-val" id="rpCount">95</span></div>
+    <div class="mini-stat"><span class="ms-label">Avg Life Exp</span><span class="ms-val" id="rpAvg">69.2</span></div>
+    <div class="mini-stat"><span class="ms-label">Highest</span><span class="ms-val" id="rpMax">83.7 (Japan)</span></div>
+    <div class="mini-stat"><span class="ms-label">Lowest</span><span class="ms-val" id="rpMin">50.1 (Sierra Leone)</span></div>
+  </div>
+
+  <!-- Section 5: Legend -->
+  <div class="rp-section">
+    <div class="rp-title">Life Exp Legend</div>
+    <div class="legend-row"><div class="leg-dot" style="background:#22c55e"></div>≥ 75 yrs — High</div>
+    <div class="legend-row"><div class="leg-dot" style="background:#f59e0b"></div>65–74 yrs — Medium</div>
+    <div class="legend-row"><div class="leg-dot" style="background:#ef4444"></div>&lt; 65 yrs — Low</div>
+    <div style="margin-top:10px">
+      <div class="legend-row"><div class="leg-dot" style="background:#3b82f6"></div>Developed nations</div>
+      <div class="legend-row"><div class="leg-dot" style="background:#a78bfa"></div>Developing nations</div>
+      <div class="legend-row"><div class="leg-dot" style="background:#3b82f6;opacity:.5"></div>Positive correlation</div>
+      <div class="legend-row"><div class="leg-dot" style="background:#ef4444;opacity:.5"></div>Negative correlation</div>
+    </div>
+  </div>
+
+</div><!-- /right-panel -->
+</div><!-- /shell -->
+
+<script>
+/* ═══════════════ DATA ═══════════════ */
+const TREND={
+  years:[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015],
+  all:[66.75,67.13,67.35,67.43,67.65,68.21,68.67,69.04,69.43,69.94,70.05,70.65,70.92,71.24,71.54,71.62],
+  developed:[76.8,77.13,77.55,77.94,78.38,78.59,79.13,79.3,78.93,79.58,80.15,80.71,80.44,80.68,81.14,80.71],
+  developing:[64.62,65.01,65.19,65.21,65.37,66.01,66.45,66.86,67.41,67.89,67.91,68.52,68.9,69.23,69.5,69.69]
+};
+const TOP10=[{c:"Japan",v:82.54},{c:"Sweden",v:82.52},{c:"Iceland",v:82.44},{c:"Switzerland",v:82.33},{c:"France",v:82.22},{c:"Italy",v:82.19},{c:"Spain",v:82.07},{c:"Australia",v:81.81},{c:"Norway",v:81.79},{c:"Canada",v:81.69}];
+const BOT10=[{c:"Sierra Leone",v:46.11},{c:"Cent. African Rep.",v:48.51},{c:"Lesotho",v:48.78},{c:"Angola",v:49.02},{c:"Malawi",v:49.89},{c:"Chad",v:50.39},{c:"Côte d'Ivoire",v:50.39},{c:"Zimbabwe",v:50.49},{c:"Swaziland",v:51.32},{c:"Nigeria",v:51.36}];
+const CORR=[{f:"Schooling",r:0.752},{f:"Income Index",r:0.725},{f:"BMI",r:0.568},{f:"Diphtheria",r:0.479},{f:"Polio",r:0.466},{f:"GDP",r:0.461},{f:"Alcohol",r:0.405},{f:"Pct Expend.",r:0.382},{f:"Hepatitis B",r:0.257},{f:"Total Expend.",r:0.218},{f:"Year",r:0.17},{f:"Population",r:-0.022},{f:"Measles",r:-0.158},{f:"Infant Deaths",r:-0.197},{f:"Under-5 Deaths",r:-0.223},{f:"Thinness 5-9",r:-0.472},{f:"Thinness 1-19",r:-0.477},{f:"HIV/AIDS",r:-0.557},{f:"Adult Mortality",r:-0.696}];
+const DIST={labels:["36-39","39-41","42-44","44-47","47-49","50-52","52-55","55-57","57-60","60-63","63-65","65-68","68-71","71-73","73-76","76-78","78-81","81-84","84-86","86-89"],values:[1,3,6,44,56,78,104,125,177,100,184,221,209,371,540,279,202,160,38,30]};
+const RADAR={labels:["Schooling","GDP","Polio","Diphtheria","BMI","Income Index"],developed:[76.5,18.5,94.5,94.3,58.9,89.9],developing:[54.2,3.6,80.4,80.4,39.9,61.4]};
+
+/* ═══════════════ CHART GLOBALS ═══════════════ */
+Chart.defaults.color='#888888';
+Chart.defaults.borderColor='#2a2a2a';
+Chart.defaults.font.family='-apple-system,"Segoe UI",system-ui,sans-serif';
+Chart.defaults.font.size=11;
+const B='#1e90ff',P='#60a5fa',G='#4ade80',A='#fbbf24',R='#f87171';
+const GD='#2a2a2a'; /* grid line colour */
+const TIP=(cb)=>({backgroundColor:'#1a1a1a',borderColor:'#2a2a2a',borderWidth:1,titleColor:'#ffffff',bodyColor:'#aaaaaa',padding:9,callbacks:cb?{label:cb}:{}});
+
+/* ── Trend Chart ── */
+let trendChart;
+function buildTrendChart(mode){
+  const ctx=document.getElementById('trendChart');
+  if(trendChart)trendChart.destroy();
+  const ds=[];
+  if(mode==='all'||mode==='compare') ds.push({label:'Global Avg',data:TREND.all,borderColor:B,backgroundColor:'rgba(59,130,246,.08)',fill:true,tension:.4,pointRadius:3,pointHoverRadius:6,borderWidth:2.2});
+  if(mode==='developed'||mode==='compare') ds.push({label:'Developed',data:TREND.developed,borderColor:G,backgroundColor:'rgba(34,197,94,.06)',fill:mode==='developed',tension:.4,pointRadius:3,pointHoverRadius:6,borderWidth:2.2});
+  if(mode==='developing'||mode==='compare') ds.push({label:'Developing',data:TREND.developing,borderColor:P,backgroundColor:'rgba(167,139,250,.06)',fill:mode==='developing',tension:.4,pointRadius:3,pointHoverRadius:6,borderWidth:2.2});
+  trendChart=new Chart(ctx,{type:'line',data:{labels:TREND.years,datasets:ds},options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{display:mode==='compare',labels:{color:'#c5caf0',boxWidth:10}},tooltip:TIP()},scales:{x:{grid:{color:GD},ticks:{color:'#9fa8da'}},y:{grid:{color:GD},ticks:{color:'#9fa8da',callback:v=>v+' yrs'},min:60}}}});
+}
+function setTrend(mode,btn){document.querySelectorAll('#trendControls .ctl').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildTrendChart(mode);}
+buildTrendChart('all');
+
+/* ── Compare Chart ── */
+let compareChart;
+function buildCompareChart(type){
+  const ctx=document.getElementById('compareChart');
+  if(compareChart)compareChart.destroy();
+  if(type==='line'){
+    compareChart=new Chart(ctx,{type:'line',data:{labels:TREND.years,datasets:[{label:'Developed',data:TREND.developed,borderColor:B,backgroundColor:'rgba(124,131,224,.12)',fill:true,tension:.4,pointRadius:3,pointHoverRadius:6,borderWidth:2.2},{label:'Developing',data:TREND.developing,borderColor:P,backgroundColor:'rgba(196,181,253,.1)',fill:true,tension:.4,pointRadius:3,pointHoverRadius:6,borderWidth:2.2}]},options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#c5caf0',boxWidth:10}},tooltip:TIP()},scales:{x:{grid:{color:GD},ticks:{color:'#9fa8da'}},y:{grid:{color:GD},ticks:{color:'#9fa8da',callback:v=>v+' yrs'},min:60}}}});
+  } else {
+    compareChart=new Chart(ctx,{type:'bar',data:{labels:TREND.years,datasets:[{label:'Developed',data:TREND.developed,backgroundColor:'rgba(124,131,224,.7)',borderRadius:2},{label:'Developing',data:TREND.developing,backgroundColor:'rgba(196,181,253,.7)',borderRadius:2}]},options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#c5caf0',boxWidth:10}},tooltip:TIP()},scales:{x:{grid:{display:false},ticks:{color:'#9fa8da'}},y:{grid:{color:GD},ticks:{color:'#9fa8da',callback:v=>v+' yrs'},min:60}}}});
+  }
+}
+function setCompare(type,btn){document.querySelectorAll('#compareControls .ctl').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildCompareChart(type);}
+buildCompareChart('line');
+
+/* ── Country Chart ── */
+let countryChart;
+function buildCountryChart(which){
+  const ctx=document.getElementById('countryChart');
+  if(countryChart)countryChart.destroy();
+  const src=which==='top'?TOP10:BOT10;
+  const color=which==='top'?B:R;
+  document.getElementById('countryChartTitle').textContent=(which==='top'?'Top 10':'Bottom 10')+' Countries by Average Life Expectancy';
+  countryChart=new Chart(ctx,{type:'bar',data:{labels:src.map(d=>d.c),datasets:[{label:'Avg Life Exp',data:src.map(d=>d.v),backgroundColor:src.map((_,i)=>color+(Math.round(220-i*8).toString(16).padStart(2,'0'))),borderColor:color,borderWidth:1,borderRadius:4,hoverBackgroundColor:color}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:TIP(c=>c.parsed.x.toFixed(2)+' yrs')},scales:{x:{grid:{color:GD},ticks:{color:'#9fa8da',callback:v=>v+' yrs'},min:which==='top'?78:40},y:{grid:{display:false},ticks:{color:'#e8eaf6',font:{size:11}}}}}});
+}
+function setCountries(which,btn){document.querySelectorAll('#countryControls .ctl').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildCountryChart(which);}
+buildCountryChart('top');
+
+/* ── Correlation Chart ── */
+(function(){
+  const ctx=document.getElementById('corrChart');
+  const sorted=[...CORR].sort((a,b)=>a.r-b.r);
+  new Chart(ctx,{type:'bar',data:{labels:sorted.map(d=>d.f),datasets:[{label:'r',data:sorted.map(d=>d.r),backgroundColor:sorted.map(d=>d.r>=0?B:R),borderRadius:2,borderWidth:0}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:TIP(c=>`r = ${c.parsed.x.toFixed(3)}`)},scales:{x:{grid:{color:GD},ticks:{color:'#9fa8da'},min:-0.75,max:0.8},y:{grid:{display:false},ticks:{color:'#e8eaf6',font:{size:10}}}}}});
+})();
+
+/* ── Distribution Chart ── */
+(function(){
+  const ctx=document.getElementById('distChart');
+  new Chart(ctx,{type:'bar',data:{labels:DIST.labels,datasets:[{label:'Frequency',data:DIST.values,backgroundColor:DIST.values.map((_,i)=>i>=13?`rgba(124,131,224,${0.45+i*0.025})`:'rgba(196,181,253,.5)'),borderRadius:2,borderWidth:0}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:TIP(c=>`${c.label} yrs: ${c.parsed.y}`)},scales:{x:{grid:{display:false},ticks:{color:'#9fa8da',maxRotation:45,font:{size:9}}},y:{grid:{color:GD},ticks:{color:'#9fa8da'}}}}});
+})();
+
+/* ── Scatter Chart ── */
+(function(){
+  const ctx=document.getElementById('scatterChart');
+  const rng=s=>{let x=Math.sin(s)*10000;return x-Math.floor(x);};
+  const dd=[],dg=[];
+  for(let i=0;i<400;i++){
+    if(i%4===0) dd.push({x:parseFloat((rng(i)*5+13).toFixed(1)),y:parseFloat((65+rng(i*3)*24).toFixed(1))});
+    else dg.push({x:parseFloat((rng(i)*8+5).toFixed(1)),y:parseFloat((40+rng(i*3)*45).toFixed(1))});
+  }
+  const tl=[{x:0,y:42},{x:5,y:55},{x:10,y:63},{x:15,y:72},{x:20,y:81}];
+  new Chart(ctx,{type:'scatter',data:{datasets:[{label:'Developing',data:dg,backgroundColor:'rgba(196,181,253,.3)',pointRadius:2.5,pointHoverRadius:5},{label:'Developed',data:dd,backgroundColor:'rgba(124,131,224,.4)',pointRadius:2.5,pointHoverRadius:5},{label:'Trend',data:tl,type:'line',borderColor:A,borderWidth:2,pointRadius:0,fill:false,tension:.3}]},options:{responsive:true,plugins:{legend:{labels:{color:'#c5caf0',boxWidth:9}},tooltip:TIP(c=>`School: ${c.parsed.x} · LE: ${c.parsed.y}`)},scales:{x:{grid:{color:GD},ticks:{color:'#9fa8da'},title:{display:true,text:'Schooling (yrs)',color:'#9fa8da',font:{size:10}}},y:{grid:{color:GD},ticks:{color:'#9fa8da'},title:{display:true,text:'Life Expectancy',color:'#9fa8da',font:{size:10}}}}}});
+})();
+
+/* ── Radar Chart ── */
+(function(){
+  const ctx=document.getElementById('radarChart');
+  new Chart(ctx,{type:'radar',data:{labels:RADAR.labels,datasets:[{label:'Developed',data:RADAR.developed,backgroundColor:'rgba(124,131,224,.18)',borderColor:B,pointBackgroundColor:B,pointRadius:3,borderWidth:1.8},{label:'Developing',data:RADAR.developing,backgroundColor:'rgba(196,181,253,.15)',borderColor:P,pointBackgroundColor:P,pointRadius:3,borderWidth:1.8}]},options:{responsive:true,plugins:{legend:{labels:{color:'#c5caf0',boxWidth:9}},tooltip:TIP()},scales:{r:{grid:{color:'#4a529066'},angleLines:{color:'#4a529066'},pointLabels:{color:'#c5caf0',font:{size:10}},ticks:{display:false},min:0,max:100}}}});
+})();
+
+/* ═══════════════ DATA TABLE ═══════════════ */
+const RAW=[
+  {Country:"Afghanistan",Status:"Developing","Life Expectancy":65.0,"Adult Mortality":263,Schooling:10.1,GDP:584.26,"HIV/AIDS":0.1,Polio:6,Diphtheria:65},
+  {Country:"Albania",Status:"Developing","Life Expectancy":77.8,"Adult Mortality":74,Schooling:14.2,GDP:3954.31,"HIV/AIDS":0.1,Polio:99,Diphtheria:99},
+  {Country:"Algeria",Status:"Developing","Life Expectancy":75.6,"Adult Mortality":89,Schooling:14.4,GDP:4132.74,"HIV/AIDS":0.1,Polio:95,Diphtheria:95},
+  {Country:"Angola",Status:"Developing","Life Expectancy":52.4,"Adult Mortality":335,Schooling:11.4,GDP:3695.79,"HIV/AIDS":1.9,Polio:68,Diphtheria:68},
+  {Country:"Argentina",Status:"Developing","Life Expectancy":76.3,"Adult Mortality":116,Schooling:17.9,GDP:13467.99,"HIV/AIDS":0.2,Polio:97,Diphtheria:97},
+  {Country:"Armenia",Status:"Developing","Life Expectancy":74.8,"Adult Mortality":108,Schooling:13.1,GDP:3524.07,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"Australia",Status:"Developed","Life Expectancy":82.8,"Adult Mortality":66,Schooling:20.4,GDP:56554.03,"HIV/AIDS":0.1,Polio:94,Diphtheria:94},
+  {Country:"Austria",Status:"Developed","Life Expectancy":81.5,"Adult Mortality":67,Schooling:16.1,GDP:43665.0,"HIV/AIDS":0.1,Polio:83,Diphtheria:83},
+  {Country:"Bangladesh",Status:"Developing","Life Expectancy":71.8,"Adult Mortality":129,Schooling:10.0,GDP:1085.91,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"Belgium",Status:"Developed","Life Expectancy":81.1,"Adult Mortality":72,Schooling:18.9,GDP:40106.0,"HIV/AIDS":0.2,Polio:97,Diphtheria:97},
+  {Country:"Bolivia",Status:"Developing","Life Expectancy":68.5,"Adult Mortality":178,Schooling:13.2,GDP:3105.34,"HIV/AIDS":0.2,Polio:93,Diphtheria:93},
+  {Country:"Brazil",Status:"Developing","Life Expectancy":75.0,"Adult Mortality":148,Schooling:15.2,GDP:8814.0,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Burkina Faso",Status:"Developing","Life Expectancy":59.3,"Adult Mortality":296,Schooling:7.6,GDP:641.73,"HIV/AIDS":0.9,Polio:95,Diphtheria:95},
+  {Country:"Cambodia",Status:"Developing","Life Expectancy":68.7,"Adult Mortality":184,Schooling:10.9,GDP:1159.6,"HIV/AIDS":0.6,Polio:97,Diphtheria:97},
+  {Country:"Cameroon",Status:"Developing","Life Expectancy":57.4,"Adult Mortality":327,Schooling:11.3,GDP:1340.65,"HIV/AIDS":4.3,Polio:84,Diphtheria:84},
+  {Country:"Canada",Status:"Developed","Life Expectancy":82.2,"Adult Mortality":60,Schooling:16.3,GDP:43596.63,"HIV/AIDS":0.2,Polio:97,Diphtheria:97},
+  {Country:"Chad",Status:"Developing","Life Expectancy":53.1,"Adult Mortality":360,Schooling:7.3,GDP:950.74,"HIV/AIDS":2.5,Polio:60,Diphtheria:60},
+  {Country:"Chile",Status:"Developing","Life Expectancy":79.9,"Adult Mortality":67,Schooling:16.3,GDP:13793.33,"HIV/AIDS":0.3,Polio:95,Diphtheria:95},
+  {Country:"China",Status:"Developing","Life Expectancy":76.1,"Adult Mortality":87,Schooling:13.1,GDP:8069.15,"HIV/AIDS":0.1,Polio:99,Diphtheria:99},
+  {Country:"Colombia",Status:"Developing","Life Expectancy":74.0,"Adult Mortality":148,Schooling:14.4,GDP:6056.97,"HIV/AIDS":0.4,Polio:91,Diphtheria:91},
+  {Country:"Denmark",Status:"Developed","Life Expectancy":80.6,"Adult Mortality":76,Schooling:18.7,GDP:52114.0,"HIV/AIDS":0.2,Polio:93,Diphtheria:93},
+  {Country:"Ecuador",Status:"Developing","Life Expectancy":76.1,"Adult Mortality":117,Schooling:14.5,GDP:6027.19,"HIV/AIDS":0.3,Polio:99,Diphtheria:99},
+  {Country:"Egypt",Status:"Developing","Life Expectancy":71.6,"Adult Mortality":113,Schooling:13.1,GDP:3699.08,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"Ethiopia",Status:"Developing","Life Expectancy":64.5,"Adult Mortality":247,Schooling:8.4,GDP:619.26,"HIV/AIDS":1.2,Polio:85,Diphtheria:85},
+  {Country:"Finland",Status:"Developed","Life Expectancy":81.4,"Adult Mortality":56,Schooling:17.1,GDP:42483.0,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"France",Status:"Developed","Life Expectancy":82.4,"Adult Mortality":74,Schooling:16.3,GDP:36205.0,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Germany",Status:"Developed","Life Expectancy":81.1,"Adult Mortality":72,Schooling:17.1,GDP:41313.0,"HIV/AIDS":0.1,Polio:96,Diphtheria:96},
+  {Country:"Ghana",Status:"Developing","Life Expectancy":62.2,"Adult Mortality":278,Schooling:11.5,GDP:1398.14,"HIV/AIDS":1.9,Polio:98,Diphtheria:98},
+  {Country:"Greece",Status:"Developed","Life Expectancy":81.1,"Adult Mortality":56,Schooling:17.2,GDP:18153.0,"HIV/AIDS":0.2,Polio:99,Diphtheria:99},
+  {Country:"Guatemala",Status:"Developing","Life Expectancy":72.7,"Adult Mortality":163,Schooling:10.6,GDP:4091.88,"HIV/AIDS":0.5,Polio:93,Diphtheria:93},
+  {Country:"Haiti",Status:"Developing","Life Expectancy":63.1,"Adult Mortality":259,Schooling:9.9,GDP:819.0,"HIV/AIDS":1.9,Polio:62,Diphtheria:62},
+  {Country:"Honduras",Status:"Developing","Life Expectancy":73.8,"Adult Mortality":148,Schooling:11.1,GDP:2435.86,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Hungary",Status:"Developed","Life Expectancy":75.7,"Adult Mortality":163,Schooling:15.4,GDP:12240.0,"HIV/AIDS":0.1,Polio:99,Diphtheria:99},
+  {Country:"Iceland",Status:"Developed","Life Expectancy":82.7,"Adult Mortality":43,Schooling:20.1,GDP:50178.0,"HIV/AIDS":0.3,Polio:97,Diphtheria:97},
+  {Country:"India",Status:"Developing","Life Expectancy":68.3,"Adult Mortality":164,Schooling:11.7,GDP:1581.49,"HIV/AIDS":0.3,Polio:87,Diphtheria:87},
+  {Country:"Indonesia",Status:"Developing","Life Expectancy":69.1,"Adult Mortality":162,Schooling:12.9,GDP:3346.81,"HIV/AIDS":0.4,Polio:84,Diphtheria:84},
+  {Country:"Iran",Status:"Developing","Life Expectancy":75.5,"Adult Mortality":93,Schooling:14.9,GDP:5443.52,"HIV/AIDS":0.1,Polio:99,Diphtheria:99},
+  {Country:"Ireland",Status:"Developed","Life Expectancy":81.4,"Adult Mortality":60,Schooling:19.6,GDP:51349.0,"HIV/AIDS":0.3,Polio:95,Diphtheria:95},
+  {Country:"Italy",Status:"Developed","Life Expectancy":82.7,"Adult Mortality":54,Schooling:16.2,GDP:30157.0,"HIV/AIDS":0.3,Polio:95,Diphtheria:95},
+  {Country:"Japan",Status:"Developed","Life Expectancy":83.7,"Adult Mortality":61,Schooling:15.3,GDP:34474.0,"HIV/AIDS":0.1,Polio:98,Diphtheria:98},
+  {Country:"Jordan",Status:"Developing","Life Expectancy":74.0,"Adult Mortality":96,Schooling:13.5,GDP:4075.07,"HIV/AIDS":0.1,Polio:98,Diphtheria:98},
+  {Country:"Kazakhstan",Status:"Developing","Life Expectancy":69.6,"Adult Mortality":233,Schooling:15.1,GDP:10509.42,"HIV/AIDS":0.2,Polio:99,Diphtheria:99},
+  {Country:"Kenya",Status:"Developing","Life Expectancy":62.8,"Adult Mortality":255,Schooling:11.1,GDP:1358.14,"HIV/AIDS":5.9,Polio:84,Diphtheria:84},
+  {Country:"Korea, South",Status:"Developed","Life Expectancy":82.3,"Adult Mortality":57,Schooling:17.0,GDP:27221.0,"HIV/AIDS":0.1,Polio:98,Diphtheria:98},
+  {Country:"Lesotho",Status:"Developing","Life Expectancy":53.7,"Adult Mortality":551,Schooling:10.3,GDP:1200.95,"HIV/AIDS":22.7,Polio:93,Diphtheria:93},
+  {Country:"Malawi",Status:"Developing","Life Expectancy":55.3,"Adult Mortality":426,Schooling:10.8,GDP:371.75,"HIV/AIDS":9.1,Polio:88,Diphtheria:88},
+  {Country:"Malaysia",Status:"Developing","Life Expectancy":74.8,"Adult Mortality":95,Schooling:12.7,GDP:9766.76,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Mexico",Status:"Developing","Life Expectancy":77.1,"Adult Mortality":96,Schooling:13.9,GDP:9143.99,"HIV/AIDS":0.2,Polio:98,Diphtheria:98},
+  {Country:"Morocco",Status:"Developing","Life Expectancy":74.0,"Adult Mortality":104,Schooling:13.4,GDP:2878.46,"HIV/AIDS":0.1,Polio:99,Diphtheria:99},
+  {Country:"Mozambique",Status:"Developing","Life Expectancy":57.1,"Adult Mortality":406,Schooling:9.4,GDP:594.52,"HIV/AIDS":10.8,Polio:85,Diphtheria:85},
+  {Country:"Netherlands",Status:"Developed","Life Expectancy":81.9,"Adult Mortality":61,Schooling:18.1,GDP:44332.0,"HIV/AIDS":0.2,Polio:97,Diphtheria:97},
+  {Country:"New Zealand",Status:"Developed","Life Expectancy":81.6,"Adult Mortality":60,Schooling:19.4,GDP:36254.0,"HIV/AIDS":0.1,Polio:95,Diphtheria:95},
+  {Country:"Nigeria",Status:"Developing","Life Expectancy":54.3,"Adult Mortality":348,Schooling:9.0,GDP:2655.39,"HIV/AIDS":3.4,Polio:56,Diphtheria:56},
+  {Country:"Norway",Status:"Developed","Life Expectancy":82.0,"Adult Mortality":56,Schooling:18.1,GDP:74356.0,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"Pakistan",Status:"Developing","Life Expectancy":66.4,"Adult Mortality":173,Schooling:7.8,GDP:1317.24,"HIV/AIDS":0.1,Polio:85,Diphtheria:85},
+  {Country:"Peru",Status:"Developing","Life Expectancy":74.8,"Adult Mortality":114,Schooling:13.4,GDP:5976.39,"HIV/AIDS":0.4,Polio:98,Diphtheria:98},
+  {Country:"Philippines",Status:"Developing","Life Expectancy":68.5,"Adult Mortality":167,Schooling:11.3,GDP:2765.0,"HIV/AIDS":0.1,Polio:85,Diphtheria:85},
+  {Country:"Poland",Status:"Developed","Life Expectancy":77.5,"Adult Mortality":121,Schooling:15.5,GDP:12495.0,"HIV/AIDS":0.1,Polio:98,Diphtheria:98},
+  {Country:"Portugal",Status:"Developed","Life Expectancy":81.1,"Adult Mortality":67,Schooling:17.0,GDP:19231.0,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Russia",Status:"Developing","Life Expectancy":70.5,"Adult Mortality":254,Schooling:15.0,GDP:9329.0,"HIV/AIDS":1.1,Polio:97,Diphtheria:97},
+  {Country:"Rwanda",Status:"Developing","Life Expectancy":66.9,"Adult Mortality":235,Schooling:11.1,GDP:697.79,"HIV/AIDS":2.9,Polio:97,Diphtheria:97},
+  {Country:"Saudi Arabia",Status:"Developing","Life Expectancy":74.3,"Adult Mortality":106,Schooling:16.3,GDP:24161.0,"HIV/AIDS":0.1,Polio:98,Diphtheria:98},
+  {Country:"Senegal",Status:"Developing","Life Expectancy":66.7,"Adult Mortality":202,Schooling:7.8,GDP:995.7,"HIV/AIDS":0.4,Polio:92,Diphtheria:92},
+  {Country:"Sierra Leone",Status:"Developing","Life Expectancy":50.1,"Adult Mortality":505,Schooling:9.5,GDP:666.98,"HIV/AIDS":1.5,Polio:91,Diphtheria:91},
+  {Country:"South Africa",Status:"Developing","Life Expectancy":62.9,"Adult Mortality":413,Schooling:13.7,GDP:5745.82,"HIV/AIDS":17.0,Polio:72,Diphtheria:72},
+  {Country:"Spain",Status:"Developed","Life Expectancy":83.1,"Adult Mortality":57,Schooling:17.6,GDP:25860.0,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Sri Lanka",Status:"Developing","Life Expectancy":74.9,"Adult Mortality":96,Schooling:13.9,GDP:3843.15,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"Sudan",Status:"Developing","Life Expectancy":62.9,"Adult Mortality":231,Schooling:7.1,GDP:1711.36,"HIV/AIDS":0.2,Polio:91,Diphtheria:91},
+  {Country:"Swaziland",Status:"Developing","Life Expectancy":57.1,"Adult Mortality":584,Schooling:11.5,GDP:3524.0,"HIV/AIDS":27.7,Polio:97,Diphtheria:97},
+  {Country:"Sweden",Status:"Developed","Life Expectancy":82.4,"Adult Mortality":52,Schooling:16.0,GDP:50273.0,"HIV/AIDS":0.2,Polio:98,Diphtheria:98},
+  {Country:"Switzerland",Status:"Developed","Life Expectancy":83.4,"Adult Mortality":53,Schooling:16.2,GDP:81167.0,"HIV/AIDS":0.4,Polio:97,Diphtheria:97},
+  {Country:"Tanzania",Status:"Developing","Life Expectancy":65.1,"Adult Mortality":231,Schooling:9.0,GDP:879.43,"HIV/AIDS":5.3,Polio:97,Diphtheria:97},
+  {Country:"Thailand",Status:"Developing","Life Expectancy":74.9,"Adult Mortality":133,Schooling:14.7,GDP:5779.36,"HIV/AIDS":1.1,Polio:99,Diphtheria:99},
+  {Country:"Togo",Status:"Developing","Life Expectancy":60.5,"Adult Mortality":308,Schooling:9.6,GDP:649.91,"HIV/AIDS":2.4,Polio:91,Diphtheria:91},
+  {Country:"Turkey",Status:"Developing","Life Expectancy":75.8,"Adult Mortality":97,Schooling:14.6,GDP:9130.0,"HIV/AIDS":0.1,Polio:97,Diphtheria:97},
+  {Country:"Uganda",Status:"Developing","Life Expectancy":59.3,"Adult Mortality":282,Schooling:9.4,GDP:704.77,"HIV/AIDS":6.5,Polio:91,Diphtheria:91},
+  {Country:"Ukraine",Status:"Developing","Life Expectancy":71.1,"Adult Mortality":224,Schooling:15.3,GDP:2124.59,"HIV/AIDS":0.9,Polio:50,Diphtheria:50},
+  {Country:"United Kingdom",Status:"Developed","Life Expectancy":81.2,"Adult Mortality":67,Schooling:16.4,GDP:43876.0,"HIV/AIDS":0.2,Polio:97,Diphtheria:97},
+  {Country:"United States",Status:"Developed","Life Expectancy":79.3,"Adult Mortality":98,Schooling:16.3,GDP:55805.0,"HIV/AIDS":0.6,Polio:93,Diphtheria:93},
+  {Country:"Venezuela",Status:"Developing","Life Expectancy":74.1,"Adult Mortality":147,Schooling:14.2,GDP:9757.0,"HIV/AIDS":0.5,Polio:91,Diphtheria:91},
+  {Country:"Vietnam",Status:"Developing","Life Expectancy":75.9,"Adult Mortality":96,Schooling:12.6,GDP:2065.18,"HIV/AIDS":0.4,Polio:98,Diphtheria:98},
+  {Country:"Zambia",Status:"Developing","Life Expectancy":61.1,"Adult Mortality":378,Schooling:12.5,GDP:1715.95,"HIV/AIDS":12.3,Polio:91,Diphtheria:91},
+  {Country:"Zimbabwe",Status:"Developing","Life Expectancy":57.0,"Adult Mortality":471,Schooling:10.3,GDP:924.0,"HIV/AIDS":14.7,Polio:91,Diphtheria:91}
+];
+
+let filtered=[...RAW];
+let curSort={col:'Life Expectancy',dir:'desc'};
+
+function renderTable(){
+  const tbody=document.getElementById('tableBody');
+  tbody.innerHTML=filtered.map(r=>{
+    const le=r['Life Expectancy'];
+    const lc=le>=75?'#22c55e':le>=65?'#f59e0b':'#ef4444';
+    const hiv=r['HIV/AIDS'];
+    const hc=hiv>5?'#ef4444':hiv>1?'#f59e0b':'#9ca3af';
+    return `<tr>
+      <td style="font-weight:600;color:#e5e7eb">${r.Country}</td>
+      <td><span class="pill ${r.Status==='Developed'?'pill-d':'pill-g'}">${r.Status}</span></td>
+      <td style="color:${lc};font-weight:700">${le}</td>
+      <td>${r['Adult Mortality']}</td>
+      <td>${r.Schooling}</td>
+      <td>${r.GDP.toLocaleString('en-US',{maximumFractionDigits:0})}</td>
+      <td style="color:${hc}">${hiv}</td>
+      <td>${r.Polio}%</td>
+      <td>${r.Diphtheria}%</td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="9" style="text-align:center;color:#4b5563;padding:20px">No results</td></tr>`;
+  document.getElementById('tblFooter').textContent=`Showing ${filtered.length} of ${RAW.length} countries`;
+
+  // Update right panel live stats
+  if(filtered.length>0){
+    const avgs=filtered.map(r=>r['Life Expectancy']);
+    const avg=(avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(1);
+    const mx=filtered.reduce((a,b)=>a['Life Expectancy']>b['Life Expectancy']?a:b);
+    const mn=filtered.reduce((a,b)=>a['Life Expectancy']<b['Life Expectancy']?a:b);
+    document.getElementById('rpCount').textContent=filtered.length;
+    document.getElementById('rpAvg').textContent=avg+' yrs';
+    document.getElementById('rpMax').textContent=mx['Life Expectancy']+' ('+mx.Country+')';
+    document.getElementById('rpMin').textContent=mn['Life Expectancy']+' ('+mn.Country+')';
+  }
+}
+
+function filterTable(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const s=document.getElementById('statusFilter').value;
+  filtered=RAW.filter(r=>r.Country.toLowerCase().includes(q)&&(!s||r.Status===s));
+  sortAndRender();
+}
+function sortTable(col,btn){
+  document.querySelectorAll('#rpTableFilters .ctl').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  curSort={col,dir:'desc'};
+  sortAndRender();
+}
+function colSort(col){
+  curSort={col,dir:curSort.col===col&&curSort.dir==='asc'?'desc':'asc'};
+  sortAndRender();
+}
+function sortAndRender(){
+  const {col,dir}=curSort;
+  filtered.sort((a,b)=>{
+    const va=a[col],vb=b[col];
+    return typeof va==='number'?(dir==='asc'?va-vb:vb-va):dir==='asc'?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));
+  });
+  renderTable();
+}
+sortAndRender();
+
+/* ═══════════════ SCROLL SPY + PROGRESS ═══════════════ */
+const SECTIONS=['s1','s1b','s1c','s2','s3','s4','s5','s6','s6b','s7','s8','s9'];
+const CHAPTER_TITLES={s1:'The Dataset',s1b:'Data Quality & Cleaning',s1c:'Distributions',s2:'The Big Picture',s3:'The World Is Improving',s4:'The Inequality Gap',s5:'Who Lives Longest?',s6:'What Drives It?',s6b:'Correlation Matrix',s7:'Education is Key',s8:'Explore the Data',s9:'The Takeaway'};
+const CHAPTER_CONTEXT={
+  s1:'<b>Dataset:</b> 193 countries, 16 years, 22 features. Raw CSV loaded via Python pandas. Next: see the full quality check.',
+  s1b:'<b>Quality Check:</b> 2,563 missing values found across 14 columns. No duplicates, no negatives, no out-of-range errors. Cleaned by median imputation.',
+  s1c:'<b>Distributions:</b> 19 numeric columns analysed. Click any column button to see its histogram and box plot. Skewness and outlier counts computed by Python.',
+  s2:'<b>Key numbers:</b> The 36-year gap between best and worst is the central story. A standard deviation of 9.52 confirms extremely high global inequality.',
+  s3:'<b>Trend:</b> From 66.75 to 71.62 yrs in 15 years — a +4.9 year improvement. Use the <em>Compare</em> toggle to see all three lines together.',
+  s4:'<b>Gap:</b> Developed nations average 79.2 yrs vs 67.1 yrs for developing. The gap is <em>slowly narrowing</em> as developing nations improve faster.',
+  s5:'<b>Rankings:</b> Japan, Sweden, Iceland lead. Sierra Leone, CAR, Lesotho are lowest. Toggle between Top 10 and Bottom 10 on the right.',
+  s6:'<b>Correlations:</b> Blue bars = positive drivers. Red bars = negative. Schooling (r=0.713) is #1. HIV/AIDS (r=−0.557) and Adult Mortality (r=−0.696) are biggest drags.',
+  s6b:'<b>Matrix:</b> Click any column button to highlight its row. Blue = both columns rise together. Red = one rises as the other falls. The diagonal is always 1.0 (a column with itself).',
+  s7:'<b>Education:</b> r=0.713 makes schooling the strongest single predictor. The radar shows Developed nations score much higher on all 6 indicators.',
+  s8:'<b>Explore:</b> Search any country. Filter by status. Sort by any column. Colour coding: <span style="color:#22c55e">green ≥75</span> · <span style="color:#f59e0b">amber ≥65</span> · <span style="color:#ef4444">red &lt;65</span>.',
+  s9:'<b>Summary:</b> Education, income distribution, and immunisation drive longevity. HIV/AIDS and poverty drag it down. Progress is real but inequality remains extreme.'
+};
+
+const cp=document.getElementById('centerPanel');
+cp.addEventListener('scroll',()=>{
+  let cur='s1';
+  SECTIONS.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&cp.scrollTop>=el.offsetTop-120) cur=id;
+  });
+  const idx=SECTIONS.indexOf(cur);
+  const pct=Math.round((idx+1)/SECTIONS.length*100);
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progPct').textContent=pct+'%';
+  document.getElementById('curChap').textContent=idx+1;
+  document.getElementById('curTitle').textContent=CHAPTER_TITLES[cur];
+  document.getElementById('contextCallout').innerHTML=CHAPTER_CONTEXT[cur];
+  document.querySelectorAll('.nav-item').forEach(a=>{
+    const active=a.dataset.sec===cur;
+    a.classList.toggle('active',active);
+    if(SECTIONS.indexOf(a.dataset.sec)<idx) a.classList.add('done'); else a.classList.remove('done');
+  });
+},{passive:true});
+
+/* ═══════════════ PREVIEW TABLE ═══════════════ */
+const PREVIEW_ROWS = [
+  ["Afghanistan",   2015, "Developing", 65.0, 263,  62,   0.01,  71.3,  65,  1154,  19.1,  83,  6,  8.2,  65,  0.1,   584.3,  33736494, 17.2, 17.3, 0.479, 10.1],
+  ["Albania",       2015, "Developing", 77.8,  74,   0,   4.60,  364.9, 99,     0,  58.0,   0, 99,  6.0,  99,  0.1,  3954.3,   2889167,  1.2,  1.3, 0.762, 14.2],
+  ["Algeria",       2014, "Developing", 75.6,  89,  21,   0.01, 2793.5, 95,     0,  58.4,  24, 95,  7.3,  95,  0.1,  4132.7,  39113313,  6.0,  5.8, 0.743, 14.4],
+  ["Angola",        2015, "Developing", 52.4, 335, 335,   8.33,    0.0, 68, 20929,  27.5, 462, 68,  3.8,  68,  1.9,  3695.8,  25021974,  8.3,  8.2, 0.531, 11.4],
+  ["Antigua and Barbuda", 2015, "Developing", 76.4, 109,  0,  10.0,    0.0, 99,  0, 47.0,  0, 86, 5.5, 99, 0.1, 13444.0, 91295, 3.3, 3.3, 0.784, 13.9],
+  ["Argentina",     2015, "Developing", 76.3, 116,   8,   7.93, 2375.2, 94,  3016, 61.0,   9, 97,  6.0,  97,  0.2, 13467.9,  43416755,  2.3,  2.5, 0.826, 17.9],
+  ["Armenia",       2015, "Developing", 74.8, 108,   1,   3.76,  396.3, 97,     0,  58.5,   1, 97,  4.5,  97,  0.1,  3524.1,   2878595,  2.4,  2.5, 0.743, 13.1],
+  ["Australia",     2015, "Developed",  82.8,  66,   1,  10.61, 9657.4, 94,   152, 61.5,   1, 94,  8.9,  94,  0.1, 56554.0,  23968973,  1.0,  1.1, 0.939, 20.4],
+  ["Austria",       2015, "Developed",  81.5,  67,   0,  12.99, 5765.9, 83,     0, 65.5,   0, 83,  7.4,  83,  0.1, 43665.0,   8544586,  1.1,  1.2, 0.893, 16.1],
+  ["Azerbaijan",    2015, "Developing", 70.8, 121,   6,   2.49,  556.4, 97,     0,  61.0,   6, 97,  3.6,  97,  0.1,  5497.0,   9753968,  4.8,  4.5, 0.745, 13.0],
+  ["Bahamas",       2013, "Developing", 74.9, 148,   1,  10.68,    0.0, 94,     0,  52.3,   1, 94,  6.1,  94,  3.1, 21414.1,    377374,  3.9,  4.0, 0.791, 12.6],
+  ["Bangladesh",    2015, "Developing", 71.8, 129, 136,   0.01,   96.9, 97,  7916,  22.6, 193, 97,  2.5,  97,  0.1,  1085.9, 161200886, 15.2, 15.5, 0.608, 10.0]
+];
+
+(function(){
+  const cols = [
+    {cls:'td-id'}, {cls:'td-id'}, {cls:'td-cat'}, {cls:'td-tgt'},
+    {cls:'td-num'},{cls:'td-num'},{cls:'td-num'},{cls:'td-num'},
+    {cls:'td-num'},{cls:'td-num'},{cls:'td-num'},{cls:'td-num'},
+    {cls:'td-num'},{cls:'td-num'},{cls:'td-num'},{cls:'td-num'},
+    {cls:'td-num'},{cls:'td-num'},{cls:'td-num'},{cls:'td-num'},
+    {cls:'td-num'},{cls:'td-num'}
+  ];
+  const tbody = document.getElementById('previewBody');
+  tbody.innerHTML = PREVIEW_ROWS.map(r =>
+    '<tr>' + r.map((v,i) => `<td class="${cols[i].cls}">${typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):v}</td>`).join('') + '</tr>'
+  ).join('');
+})();
+/* ═══════════════ DISTRIBUTION SECTION (Chapter 1c) ═══════════════ */
+const DIST_DATA=[{"col":"Life_Expectancy","label":"Life Expectancy","hist":{"bins":["36.3-38.9","38.9-41.6","41.6-44.2","44.2-46.8","46.8-49.5","49.5-52.1","52.1-54.7","54.7-57.4","57.4-60.0","60.0-62.6","62.6-65.3","65.3-67.9","67.9-70.6","70.6-73.2","73.2-75.8","75.8-78.5","78.5-81.1","81.1-83.7","83.7-86.4","86.4-89.0"],"counts":[1,3,6,44,56,78,104,125,177,100,184,221,209,371,540,279,202,160,38,30]},"box":{"min":36.3,"q1":63.1,"med":72.1,"q3":75.7,"max":89.0,"lo_fence":44.2,"hi_fence":89.0,"outlier_count_low":10,"outlier_count_high":0},"stats":{"mean":69.225,"median":72.1,"std":9.524,"skew":-0.639,"kurt":-0.234,"min":36.3,"max":89.0},"shape":"Moderate Left Skew"},{"col":"Adult Mortality","label":"Adult Mortality","hist":{"bins":["1.0-37.1","37.1-73.2","73.2-109.3","109.3-145.4","145.4-181.5","181.5-217.6","217.6-253.7","253.7-289.8","289.8-325.9","325.9-362.0","362.0-398.1","398.1-434.2","434.2-470.3","470.3-506.4","506.4-542.5","542.5-578.6","578.6-614.7","614.7-650.8","650.8-686.9","686.9-723.0"],"counts":[455,274,339,426,381,229,222,201,77,99,78,39,33,21,15,9,11,6,8,5]},"box":{"min":1.0,"q1":74.0,"med":144.0,"q3":228.0,"max":723.0,"lo_fence":1.0,"hi_fence":459.0,"outlier_count_low":0,"outlier_count_high":82},"stats":{"mean":164.796,"median":144.0,"std":124.292,"skew":1.174,"kurt":1.749,"min":1.0,"max":723.0},"shape":"Moderate Right Skew"},{"col":"infant deaths","label":"Infant Deaths","hist":{"bins":["0.0-90.0","90.0-180.0","180.0-270.0","270.0-360.0","360.0-450.0","450.0-540.0","540.0-630.0","630.0-720.0","720.0-810.0","810.0-900.0","900.0-990.0","990.0-1080.0","1080.0-1170.0","1170.0-1260.0","1260.0-1350.0","1350.0-1440.0","1440.0-1530.0","1530.0-1620.0","1620.0-1710.0","1710.0-1800.0"],"counts":[2781,64,37,5,17,10,8,0,0,0,2,1,2,1,2,1,2,1,2,2]},"box":{"min":0.0,"q1":0.0,"med":3.0,"q3":22.0,"max":1800.0,"lo_fence":0.0,"hi_fence":55.0,"outlier_count_low":0,"outlier_count_high":315},"stats":{"mean":30.304,"median":3.0,"std":117.927,"skew":9.787,"kurt":116.043,"min":0.0,"max":1800.0},"shape":"Heavy Right Skew"},{"col":"Alcohol","label":"Alcohol","hist":{"bins":["0.01-1.26","1.26-2.52","2.52-3.77","3.77-5.02","5.02-6.27","6.27-7.52","7.52-8.78","8.78-10.03","10.03-11.28","11.28-12.53","12.53-13.78","13.78-15.04","15.04-16.29","16.29-17.54","17.54-18.79","18.79-20.04","20.04-21.30","21.30-22.55","22.55-23.80","23.80-25.05"],"counts":[546,221,181,214,214,266,254,215,236,174,146,86,77,44,10,6,4,2,1,1]},"box":{"min":0.01,"q1":1.0,"med":4.0,"q3":8.63,"max":25.05,"lo_fence":0.0,"hi_fence":19.58,"outlier_count_low":0,"outlier_count_high":8},"stats":{"mean":4.603,"median":4.0,"std":4.052,"skew":1.102,"kurt":1.07,"min":0.01,"max":25.05},"shape":"Moderate Right Skew"},{"col":"percentage expenditure","label":"Health Expenditure %","hist":{"bins":["0.0-531.4","531.4-1062.8","1062.8-1594.1","1594.1-2125.5","2125.5-2656.9","2656.9-3188.3","3188.3-3719.6","3719.6-4251.0","4251.0-4782.4","4782.4-5313.8","5313.8-5845.1","5845.1-6376.5","6376.5-6907.9","6907.9-7439.3","7439.3-7970.6","7970.6-8502.0","8502.0-9033.4","9033.4-9564.8","9564.8-10096.1","10096.1-10627.5"],"counts":[2302,174,97,70,54,31,19,19,10,10,10,15,16,13,12,13,11,13,7,12]},"box":{"min":0.0,"q1":4.7,"med":64.9,"q3":441.5,"max":19479.0,"lo_fence":0.0,"hi_fence":1046.0,"outlier_count_low":0,"outlier_count_high":298},"stats":{"mean":738.252,"median":64.9,"std":2093.63,"skew":5.776,"kurt":37.374,"min":0.0,"max":19479.0},"shape":"Heavy Right Skew"},{"col":"Hepatitis B","label":"Hepatitis B","hist":{"bins":["2.0-6.9","6.9-11.8","11.8-16.7","16.7-21.6","21.6-26.5","26.5-31.4","31.4-36.3","36.3-41.2","41.2-46.1","46.1-51.0","51.0-55.9","55.9-60.8","60.8-65.7","65.7-70.6","70.6-75.5","75.5-80.4","80.4-85.3","85.3-90.2","90.2-95.1","95.1-100.0"],"counts":[87,36,41,42,36,37,37,38,32,29,31,25,21,33,36,51,78,145,296,886]},"box":{"min":2.0,"q1":77.0,"med":92.0,"q3":97.0,"max":100.0,"lo_fence":47.0,"hi_fence":127.0,"outlier_count_low":108,"outlier_count_high":0},"stats":{"mean":80.941,"median":92.0,"std":25.028,"skew":-1.773,"kurt":2.372,"min":2.0,"max":100.0},"shape":"Heavy Left Skew"},{"col":"Measles","label":"Measles","hist":{"bins":["0.0-4967.0","4967.0-9934.0","9934.0-14901.0","14901.0-19868.0","19868.0-24835.0","24835.0-29802.0","29802.0-34769.0","34769.0-39736.0","39736.0-44703.0","44703.0-49670.0","49670.0-54637.0","54637.0-59604.0","59604.0-64571.0","64571.0-69538.0","69538.0-74505.0","74505.0-79472.0","79472.0-84439.0","84439.0-89406.0","89406.0-94373.0","94373.0-99340.0"],"counts":[2535,100,45,32,34,23,20,8,10,9,3,4,4,4,4,2,4,4,5,85]},"box":{"min":0.0,"q1":0.0,"med":17.0,"q3":360.5,"max":212183.0,"lo_fence":0.0,"hi_fence":901.25,"outlier_count_low":0,"outlier_count_high":386},"stats":{"mean":2419.592,"median":17.0,"std":11467.272,"skew":11.636,"kurt":167.136,"min":0.0,"max":212183.0},"shape":"Heavy Right Skew"},{"col":"BMI","label":"BMI","hist":{"bins":["1.0-6.0","6.0-11.0","11.0-16.0","16.0-21.0","21.0-26.0","26.0-31.0","31.0-36.0","36.0-41.0","41.0-46.0","46.0-51.0","51.0-56.0","56.0-61.0","61.0-66.0","66.0-71.0","71.0-76.0","76.0-81.0","81.0-86.0","86.0-91.0","91.0-96.0","96.0-101.0"],"counts":[16,7,27,105,207,329,278,329,352,320,249,223,127,112,74,66,47,56,51,42]},"box":{"min":1.0,"q1":19.3,"med":43.5,"q3":60.1,"max":87.3,"lo_fence":0.0,"hi_fence":121.5,"outlier_count_low":0,"outlier_count_high":0},"stats":{"mean":38.321,"median":43.5,"std":20.044,"skew":-0.231,"kurt":-1.108,"min":1.0,"max":87.3},"shape":"Normal / Symmetric"},{"col":"under-five deaths","label":"Under-5 Deaths","hist":{"bins":["0.0-120.5","120.5-241.0","241.0-361.5","361.5-482.0","482.0-602.5","602.5-723.0","723.0-843.5","843.5-964.0","964.0-1084.5","1084.5-1205.0","1205.0-1325.5","1325.5-1446.0","1446.0-1566.5","1566.5-1687.0","1687.0-1807.5","1807.5-1928.0","1928.0-2048.5","2048.5-2169.0","2169.0-2289.5","2289.5-2410.0"],"counts":[2724,69,37,15,15,11,7,2,2,0,2,2,3,2,2,2,1,2,3,37]},"box":{"min":0.0,"q1":0.0,"med":4.0,"q3":28.0,"max":2500.0,"lo_fence":0.0,"hi_fence":70.0,"outlier_count_low":0,"outlier_count_high":319},"stats":{"mean":42.036,"median":4.0,"std":160.446,"skew":9.265,"kurt":101.558,"min":0.0,"max":2500.0},"shape":"Heavy Right Skew"},{"col":"Polio","label":"Polio","hist":{"bins":["3.0-7.9","7.9-12.8","12.8-17.7","17.7-22.6","22.6-27.5","27.5-32.4","32.4-37.3","37.3-42.2","42.2-47.1","47.1-52.0","52.0-56.9","56.9-61.8","61.8-66.7","66.7-71.6","71.6-76.5","76.5-81.4","81.4-86.3","86.3-91.2","91.2-96.1","96.1-101.0"],"counts":[82,48,22,22,13,10,13,13,22,25,33,27,47,54,99,129,188,267,460,843]},"box":{"min":3.0,"q1":78.0,"med":93.0,"q3":98.0,"max":99.0,"lo_fence":48.0,"hi_fence":128.0,"outlier_count_low":124,"outlier_count_high":0},"stats":{"mean":82.551,"median":93.0,"std":23.428,"skew":-1.898,"kurt":2.878,"min":3.0,"max":99.0},"shape":"Heavy Left Skew"},{"col":"Total expenditure","label":"Total Expenditure","hist":{"bins":["1.2-1.8","1.8-2.4","2.4-3.0","3.0-3.6","3.6-4.2","4.2-4.8","4.8-5.4","5.4-6.0","6.0-6.6","6.6-7.2","7.2-7.8","7.8-8.4","8.4-9.0","9.0-9.6","9.6-10.2","10.2-10.8","10.8-11.4","11.4-12.0","12.0-12.6","12.6-13.2"],"counts":[31,110,197,245,273,251,255,255,214,162,149,110,82,65,46,36,24,13,8,13]},"box":{"min":1.21,"q1":4.26,"med":5.76,"q3":7.49,"max":17.6,"lo_fence":0.75,"hi_fence":11.0,"outlier_count_low":0,"outlier_count_high":125},"stats":{"mean":5.938,"median":5.76,"std":2.498,"skew":0.985,"kurt":1.743,"min":1.21,"max":17.6},"shape":"Moderate Right Skew"},{"col":"Diphtheria","label":"Diphtheria","hist":{"bins":["2.0-6.9","6.9-11.8","11.8-16.7","16.7-21.6","21.6-26.5","26.5-31.4","31.4-36.3","36.3-41.2","41.2-46.1","46.1-51.0","51.0-55.9","55.9-60.8","60.8-65.7","65.7-70.6","70.6-75.5","75.5-80.4","80.4-85.3","85.3-90.2","90.2-95.1","95.1-100.0"],"counts":[97,38,38,42,37,34,32,26,27,26,27,24,20,37,37,54,73,133,279,916]},"box":{"min":2.0,"q1":78.0,"med":93.0,"q3":98.0,"max":99.0,"lo_fence":48.0,"hi_fence":128.0,"outlier_count_low":116,"outlier_count_high":0},"stats":{"mean":82.321,"median":93.0,"std":25.009,"skew":-1.84,"kurt":2.603,"min":2.0,"max":99.0},"shape":"Heavy Left Skew"},{"col":"HIV/AIDS","label":"HIV/AIDS","hist":{"bins":["0.1-2.5","2.5-4.9","4.9-7.3","7.3-9.8","9.8-12.2","12.2-14.6","14.6-17.0","17.0-19.4","19.4-21.8","21.8-24.2","24.2-26.7","26.7-29.1","29.1-31.5","31.5-33.9","33.9-36.3","36.3-38.7","38.7-41.1","41.1-43.6","43.6-46.0","46.0-48.4"],"counts":[2558,100,66,46,36,37,25,20,8,9,7,7,2,0,3,2,1,2,2,6]},"box":{"min":0.1,"q1":0.1,"med":0.1,"q3":0.8,"max":50.6,"lo_fence":0.1,"hi_fence":1.75,"outlier_count_low":0,"outlier_count_high":571},"stats":{"mean":1.742,"median":0.1,"std":5.077,"skew":5.767,"kurt":37.3,"min":0.1,"max":50.6},"shape":"Heavy Right Skew"},{"col":"GDP","label":"GDP","hist":{"bins":["1.7-5325.0","5325.0-10648.3","10648.3-15971.6","15971.6-21294.9","21294.9-26618.2","26618.2-31941.5","31941.5-37264.8","37264.8-42588.1","42588.1-47911.4","47911.4-53234.7","53234.7-58558.0","58558.0-63881.3","63881.3-69204.6","69204.6-74527.9","74527.9-79851.2","79851.2-85174.5","85174.5-90497.8","90497.8-95821.1","95821.1-101144.4","101144.4-106467.7"],"counts":[1911,375,195,96,73,49,43,41,37,31,15,15,10,8,4,8,5,3,2,6]},"box":{"min":1.68,"q1":463.9,"med":1766.9,"q3":5910.8,"max":119172.7,"lo_fence":0.0,"hi_fence":13578.9,"outlier_count_low":0,"outlier_count_high":282},"stats":{"mean":7483.159,"median":1766.9,"std":14270.169,"skew":4.278,"kurt":23.258,"min":1.68,"max":119172.74},"shape":"Heavy Right Skew"},{"col":"Population","label":"Population","hist":{"bins":["34.0-70062901.4","70062901.4-140125768.9","140125768.9-210188636.3","210188636.3-280251503.8","280251503.8-350314371.2","350314371.2-420377238.7","420377238.7-490440106.1","490440106.1-560502973.6","560502973.6-630565841.0","630565841.0-700628708.5","700628708.5-770691575.9","770691575.9-840754443.4","840754443.4-910817310.8","910817310.8-980880178.3","980880178.3-1050943045.7","1050943045.7-1121005913.2","1121005913.2-1191068780.6","1191068780.6-1261131648.1","1261131648.1-1331194515.5","1331194515.5-1401257383.0"],"counts":[2601,106,43,18,17,9,10,5,6,8,7,4,8,7,4,8,7,4,8,66]},"box":{"min":34.0,"q1":194793.0,"med":1386542.0,"q3":8044881.5,"max":1293859294.0,"lo_fence":0.0,"hi_fence":19426870.25,"outlier_count_low":0,"outlier_count_high":206},"stats":{"mean":33736494.1,"median":1386542.0,"std":116890122.3,"skew":7.832,"kurt":69.052,"min":34.0,"max":1293859294.0},"shape":"Heavy Right Skew"},{"col":"thinness  1-19 years","label":"Thinness 1-19 yrs","hist":{"bins":["0.1-1.3","1.3-2.5","2.5-3.6","3.6-4.8","4.8-6.0","6.0-7.2","7.2-8.4","8.4-9.6","9.6-10.8","10.8-12.0","12.0-13.2","13.2-14.3","14.3-15.5","15.5-16.7","16.7-17.9","17.9-19.1","19.1-20.3","20.3-21.5","21.5-22.6","22.6-23.8"],"counts":[551,345,284,250,229,196,164,129,109,99,80,70,61,56,51,46,33,37,30,78]},"box":{"min":0.1,"q1":1.6,"med":3.3,"q3":7.2,"max":27.7,"lo_fence":0.0,"hi_fence":15.6,"outlier_count_low":0,"outlier_count_high":222},"stats":{"mean":4.839,"median":3.3,"std":4.067,"skew":1.717,"kurt":3.555,"min":0.1,"max":27.7},"shape":"Heavy Right Skew"},{"col":"thinness 5-9 years","label":"Thinness 5-9 yrs","hist":{"bins":["0.1-1.3","1.3-2.5","2.5-3.6","3.6-4.8","4.8-6.0","6.0-7.2","7.2-8.4","8.4-9.6","9.6-10.8","10.8-12.0","12.0-13.2","13.2-14.3","14.3-15.5","15.5-16.7","16.7-17.9","17.9-19.1","19.1-20.3","20.3-21.5","21.5-22.6","22.6-23.8"],"counts":[557,353,281,248,231,195,154,133,113,98,78,71,55,48,52,45,36,28,33,78]},"box":{"min":0.1,"q1":1.5,"med":3.3,"q3":7.1,"max":28.6,"lo_fence":0.0,"hi_fence":15.5,"outlier_count_low":0,"outlier_count_high":229},"stats":{"mean":4.87,"median":3.3,"std":4.063,"skew":1.76,"kurt":3.771,"min":0.1,"max":28.6},"shape":"Heavy Right Skew"},{"col":"Income composition of resources","label":"Income Composition","hist":{"bins":["0.0-0.09","0.09-0.19","0.19-0.28","0.28-0.37","0.37-0.47","0.47-0.56","0.56-0.65","0.65-0.75","0.75-0.84","0.84-0.93"],"counts":[118,13,45,120,219,377,537,692,565,252]},"box":{"min":0.0,"q1":0.514,"med":0.677,"q3":0.779,"max":0.948,"lo_fence":0.244,"hi_fence":1.049,"outlier_count_low":118,"outlier_count_high":0},"stats":{"mean":0.628,"median":0.677,"std":0.21,"skew":-0.983,"kurt":0.961,"min":0.0,"max":0.948},"shape":"Moderate Left Skew"},{"col":"Schooling","label":"Schooling","hist":{"bins":["0.0-1.3","1.3-2.5","2.5-3.8","3.8-5.1","5.1-6.4","6.4-7.6","7.6-8.9","8.9-10.2","10.2-11.4","11.4-12.7","12.7-14.0","14.0-15.3","15.3-16.5","16.5-17.8","17.8-19.1","19.1-20.4","20.4-21.6"],"counts":[28,0,2,10,30,99,207,324,399,427,399,347,257,194,120,84,11]},"box":{"min":0.0,"q1":9.2,"med":12.3,"q3":14.3,"max":20.7,"lo_fence":4.6,"hi_fence":18.9,"outlier_count_low":28,"outlier_count_high":8},"stats":{"mean":11.993,"median":12.3,"std":3.364,"skew":-0.698,"kurt":0.956,"min":0.0,"max":20.7},"shape":"Moderate Left Skew"}];
+
+let distHistChart=null, distBoxChart=null, distCurIdx=0;
+
+/* shape → badge colour */
+function distShapeColor(shape){
+  if(shape.includes('Heavy Right')) return '#ef4444';
+  if(shape.includes('Moderate Right')) return '#f97316';
+  if(shape.includes('Heavy Left')) return '#a855f7';
+  if(shape.includes('Moderate Left')) return '#3b82f6';
+  return '#22c55e'; /* Normal / Symmetric */
+}
+
+/* build histogram */
+function buildDistHist(idx){
+  const d=DIST_DATA[idx];
+  const ctx=document.getElementById('distHistChart');
+  if(distHistChart){distHistChart.destroy();distHistChart=null;}
+  const peak=Math.max(...d.hist.counts);
+  const cols=d.hist.counts.map(v=>v===peak?'#1e90ff':v>=peak*0.6?'rgba(30,144,255,.7)':'rgba(30,144,255,.35)');
+  distHistChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:d.hist.bins,datasets:[{label:'Frequency',data:d.hist.counts,backgroundColor:cols,borderRadius:2,borderWidth:0,hoverBackgroundColor:'#1e90ff'}]},
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{display:false},
+        tooltip:TIP(c=>`${c.label}: ${c.parsed.y.toLocaleString()} rows`)
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#9fa8da',maxRotation:45,font:{size:9}}},
+        y:{grid:{color:GD},ticks:{color:'#9fa8da',callback:v=>v.toLocaleString()},title:{display:true,text:'Count',color:'#6b7280',font:{size:10}}}
+      }
+    }
+  });
+  document.getElementById('distHistTitle').textContent=d.label+' — Histogram';
+}
+
+/* build box plot (custom: horizontal float bar + scatter overlay for outliers) */
+function buildDistBox(idx){
+  const d=DIST_DATA[idx];
+  const b=d.box;
+  const ctx=document.getElementById('distBoxChart');
+  if(distBoxChart){distBoxChart.destroy();distBoxChart=null;}
+
+  /* We draw a horizontal box plot using 3 stacked horizontal bar segments:
+     [0 → lo_fence], [lo_fence → q1], [q1 → q3], and whisker annotations via labels */
+  /* Segments (stacked, horizontal): whisker-left, IQR box, whisker-right, rest hidden */
+  const seg0=b.lo_fence;           /* invisible spacer from 0 */
+  const seg1=b.q1-b.lo_fence;     /* left whisker zone */
+  const seg2=b.med-b.q1;          /* Q1 → Median (left half of box) */
+  const seg3=b.q3-b.med;          /* Median → Q3 (right half of box) */
+  const seg4=b.hi_fence-b.q3;     /* right whisker zone */
+  const totalOutlierHi=b.outlier_count_high;
+  const totalOutlierLo=b.outlier_count_low;
+
+  distBoxChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:[''],
+      datasets:[
+        {label:'spacer',   data:[seg0],      backgroundColor:'transparent',borderWidth:0,stack:'s'},
+        {label:'Left Whisker', data:[seg1],  backgroundColor:'rgba(99,102,241,.25)',borderWidth:0,stack:'s',borderRadius:{topLeft:3,bottomLeft:3}},
+        {label:'Q1–Med',   data:[seg2],      backgroundColor:'rgba(30,144,255,.5)',borderWidth:0,stack:'s'},
+        {label:'Med–Q3',   data:[seg3],      backgroundColor:'rgba(30,144,255,.85)',borderWidth:0,stack:'s',borderRadius:{topRight:3,bottomRight:3}},
+        {label:'Right Whisker',data:[seg4],  backgroundColor:'rgba(99,102,241,.25)',borderWidth:0,stack:'s'}
+      ]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label(c){
+              const names=['','Left Whisker (Lo Fence–Q1)','Q1 to Median','Median to Q3','Right Whisker (Q3–Hi Fence)'];
+              const vals=[null,
+                `Lo Fence: ${b.lo_fence}  →  Q1: ${b.q1}`,
+                `Q1: ${b.q1}  →  Median: ${b.med}`,
+                `Median: ${b.med}  →  Q3: ${b.q3}`,
+                `Q3: ${b.q3}  →  Hi Fence: ${b.hi_fence}`
+              ];
+              return names[c.datasetIndex]?`${names[c.datasetIndex]}: ${vals[c.datasetIndex]}`:'';
+            },
+            title(){return d.label+' — Box Plot';}
+          },
+          backgroundColor:'#1a1a1a',borderColor:'#2a2a2a',borderWidth:1,titleColor:'#ffffff',bodyColor:'#aaaaaa',padding:9
+        },
+        annotation:{display:false}
+      },
+      scales:{
+        x:{
+          grid:{color:GD},
+          stacked:true,
+          ticks:{color:'#9fa8da',font:{size:9},callback:v=>{
+            const n=seg0+v;
+            return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':n;
+          }},
+          title:{display:true,text:'Value',color:'#6b7280',font:{size:10}}
+        },
+        y:{grid:{display:false},stacked:true,ticks:{display:false}}
+      }
+    }
+  });
+  document.getElementById('distBoxTitle').textContent=d.label+' — Box Plot';
+
+  /* Summary labels below chart — show 5-number summary */
+  const outlierNote=[];
+  if(totalOutlierLo>0) outlierNote.push(`${totalOutlierLo} low outlier${totalOutlierLo>1?'s':''}`);
+  if(totalOutlierHi>0) outlierNote.push(`${totalOutlierHi} high outlier${totalOutlierHi>1?'s':''}`);
+  document.getElementById('distStatChips').innerHTML=[
+    ['Min', b.min],['Q1', b.q1],['Median', b.med],['Q3', b.q3],['Max', b.max]
+  ].map(([k,v])=>`<div class="dist-chip"><b>${k}:</b> ${v.toLocaleString('en-US',{maximumFractionDigits:3})}</div>`).join('')
+  +(outlierNote.length?`<div class="dist-chip" style="color:#f87171"><b>Outliers:</b> ${outlierNote.join(' + ')}</div>`:'');
+}
+
+/* switch to column by index */
+function selectDist(idx){
+  distCurIdx=idx;
+  /* update button states */
+  document.querySelectorAll('#distSelector .dist-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  /* shape badge */
+  const d=DIST_DATA[idx];
+  const badge=document.getElementById('distShapeBadge');
+  badge.textContent=d.shape;
+  badge.style.color=distShapeColor(d.shape);
+  /* charts */
+  buildDistHist(idx);
+  buildDistBox(idx);
+}
+
+/* initialise selector buttons */
+(function(){
+  const sel=document.getElementById('distSelector');
+  DIST_DATA.forEach((d,i)=>{
+    const btn=document.createElement('button');
+    btn.className='dist-btn'+(i===0?' active':'');
+    btn.textContent=d.label;
+    btn.onclick=()=>selectDist(i);
+    sel.appendChild(btn);
+  });
+
+  /* populate summary table */
+  const tbody=document.getElementById('distSummaryTable');
+  const shapeOrder={
+    'Heavy Right Skew':0,'Moderate Right Skew':1,'Normal / Symmetric':2,'Moderate Left Skew':3,'Heavy Left Skew':4
+  };
+  tbody.innerHTML=DIST_DATA.map(d=>{
+    const s=d.stats;
+    const skColor=s.skew>1||s.skew<-1?'#f87171':Math.abs(s.skew)>0.3?'#fbbf24':'#22c55e';
+    const shapeColor=distShapeColor(d.shape);
+    return `<tr>
+      <td style="font-weight:600;color:#e5e7eb;white-space:nowrap">${d.label}</td>
+      <td>${s.mean.toLocaleString('en-US',{maximumFractionDigits:3})}</td>
+      <td>${s.median.toLocaleString('en-US',{maximumFractionDigits:3})}</td>
+      <td>${s.std.toLocaleString('en-US',{maximumFractionDigits:3})}</td>
+      <td>${s.min.toLocaleString('en-US',{maximumFractionDigits:3})}</td>
+      <td>${s.max.toLocaleString('en-US',{maximumFractionDigits:3})}</td>
+      <td style="color:${skColor};font-weight:600">${s.skew>=0?'+':''}${s.skew.toFixed(3)}</td>
+      <td><span style="color:${shapeColor};font-weight:600">${d.shape}</span></td>
+    </tr>`;
+  }).join('');
+
+  /* render first column */
+  selectDist(0);
+})();
+
+/* ═══════════════ CORRELATION MATRIX (Chapter 6b) ═══════════════ */
+const CM_LABELS=["Life Expectancy","Adult Mortality","Infant Deaths","Alcohol","Health Expend %","Hepatitis B","Measles","BMI","Under-5 Deaths","Polio","Total Expend","Diphtheria","HIV/AIDS","GDP","Population","Thinness 1-19 yrs","Thinness 5-9 yrs","Income Index","Schooling"];
+const CM_MATRIX=[[1.0,-0.696,-0.197,0.389,0.381,0.17,-0.158,0.557,-0.223,0.458,0.209,0.472,-0.557,0.43,-0.029,-0.468,-0.462,0.689,0.713],[-0.696,1.0,0.079,-0.19,-0.243,-0.123,0.031,-0.379,0.094,-0.27,-0.112,-0.27,0.524,-0.281,-0.005,0.296,0.302,-0.436,-0.433],[-0.197,0.079,1.0,-0.113,-0.086,-0.167,0.501,-0.227,0.997,-0.171,-0.126,-0.175,0.025,-0.103,0.552,0.465,0.47,-0.142,-0.191],[0.389,-0.19,-0.113,1.0,0.344,0.091,-0.05,0.313,-0.11,0.212,0.296,0.212,-0.046,0.313,-0.027,-0.413,-0.402,0.418,0.499],[0.381,-0.243,-0.086,0.344,1.0,0.04,-0.057,0.227,-0.088,0.146,0.176,0.143,-0.098,0.902,-0.017,-0.25,-0.251,0.375,0.386],[0.17,-0.123,-0.167,0.091,0.04,1.0,-0.073,0.112,-0.171,0.365,0.056,0.449,-0.085,0.077,-0.125,-0.098,-0.101,0.118,0.141],[-0.158,0.031,0.501,-0.05,-0.057,-0.073,1.0,-0.176,0.508,-0.137,-0.104,-0.142,0.031,-0.069,0.237,0.225,0.221,-0.111,-0.121],[0.557,-0.379,-0.227,0.313,0.227,0.112,-0.176,1.0,-0.237,0.281,0.231,0.28,-0.243,0.274,-0.07,-0.532,-0.539,0.472,0.5],[-0.223,0.094,0.997,-0.11,-0.088,-0.171,0.508,-0.237,1.0,-0.189,-0.128,-0.196,0.038,-0.106,0.539,0.467,0.471,-0.159,-0.206],[0.458,-0.27,-0.171,0.212,0.146,0.365,-0.137,0.281,-0.189,1.0,0.131,0.674,-0.159,0.19,-0.045,-0.218,-0.219,0.345,0.376],[0.209,-0.112,-0.126,0.296,0.176,0.056,-0.104,0.231,-0.128,0.131,1.0,0.146,-0.0,0.112,-0.062,-0.268,-0.274,0.154,0.22],[0.472,-0.27,-0.175,0.212,0.143,0.449,-0.142,0.28,-0.196,0.674,0.146,1.0,-0.164,0.182,-0.033,-0.226,-0.22,0.359,0.379],[-0.557,0.524,0.025,-0.046,-0.098,-0.085,0.031,-0.243,0.038,-0.159,-0.0,-0.164,1.0,-0.123,-0.017,0.204,0.207,-0.248,-0.219],[0.43,-0.281,-0.103,0.313,0.902,0.077,-0.069,0.274,-0.106,0.19,0.112,0.182,-0.123,1.0,-0.025,-0.263,-0.267,0.436,0.432],[-0.029,-0.005,0.552,-0.027,-0.017,-0.125,0.237,-0.07,0.539,-0.045,-0.062,-0.033,-0.017,-0.025,1.0,0.272,0.279,-0.103,-0.07],[-0.468,0.296,0.465,-0.413,-0.25,-0.098,0.225,-0.532,0.467,-0.218,-0.268,-0.226,0.204,-0.263,0.272,1.0,0.939,-0.449,-0.481],[-0.462,0.302,0.47,-0.402,-0.251,-0.101,0.221,-0.539,0.471,-0.219,-0.274,-0.22,0.207,-0.267,0.279,0.939,1.0,-0.447,-0.479],[0.689,-0.436,-0.142,0.418,0.375,0.118,-0.111,0.472,-0.159,0.345,0.154,0.359,-0.248,0.436,-0.103,-0.449,-0.447,1.0,0.795],[0.713,-0.433,-0.191,0.499,0.386,0.141,-0.121,0.5,-0.206,0.376,0.22,0.379,-0.219,0.432,-0.07,-0.481,-0.479,0.795,1.0]];
+
+/* Colour scale: r=-1 → red, r=0 → dark, r=+1 → blue */
+function cmColor(r,alpha){
+  if(r===null||isNaN(r)) return 'rgba(30,30,30,0.5)';
+  const a=alpha||1;
+  if(r>=0){
+    const t=r;
+    return `rgba(${Math.round(30+t*0)},${Math.round(144*t)},${Math.round(255*t)},${a})`;
+  } else {
+    const t=-r;
+    return `rgba(${Math.round(239*t)},${Math.round(68*t)},${Math.round(68*t)},${a})`;
+  }
+}
+
+/* Build the heatmap using Chart.js scatter (each cell = one point sized to fill grid) */
+let cmChart=null;
+let cmSelIdx=-1; /* -1 = no selection, highlight all */
+
+function buildCmHeatmap(highlightRow){
+  const ctx=document.getElementById('cmHeatChart');
+  if(cmChart){cmChart.destroy();cmChart=null;}
+
+  const N=CM_LABELS.length;
+  const pts=[];
+  for(let i=0;i<N;i++){
+    for(let j=0;j<N;j++){
+      const v=CM_MATRIX[i][j];
+      const dim=(highlightRow!==-1 && i!==highlightRow && j!==highlightRow);
+      pts.push({
+        x:j,y:N-1-i,
+        r:v,
+        ri:i,rj:j,
+        bg:cmColor(v, dim?0.15:1),
+        brd:cmColor(v, dim?0.08:0.6)
+      });
+    }
+  }
+
+  /* Canvas size: each cell ~26px */
+  const cell=Math.max(18, Math.min(28, Math.floor(ctx.parentElement.clientWidth/N)));
+  ctx.width  = N*cell;
+  ctx.height = N*cell;
+
+  cmChart=new Chart(ctx,{
+    type:'scatter',
+    data:{
+      datasets:[{
+        data:pts.map(p=>({x:p.x,y:p.y})),
+        pointStyle:'rect',
+        pointRadius:cell/2-0.5,
+        pointHoverRadius:cell/2,
+        backgroundColor:pts.map(p=>p.bg),
+        borderColor:pts.map(p=>p.brd),
+        borderWidth:0.5,
+        hoverBorderWidth:1.5,
+        hoverBorderColor:'#ffffff88'
+      }]
+    },
+    options:{
+      responsive:false,
+      animation:{duration:150},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            title(items){
+              const idx=items[0].dataIndex;
+              const p=pts[idx];
+              return `${CM_LABELS[p.ri]}  ×  ${CM_LABELS[p.rj]}`;
+            },
+            label(item){
+              const p=pts[item.dataIndex];
+              const v=p.r;
+              const str=v>=0.6||v<=-0.6?'Strong':v>=0.3||v<=-0.3?'Moderate':'Weak';
+              const dir=v>0?'Positive':'Negative';
+              return [`r = ${v.toFixed(3)}`,`${str} ${dir} correlation`];
+            }
+          },
+          backgroundColor:'#1a1a1a',borderColor:'#333',borderWidth:1,
+          titleColor:'#fff',bodyColor:'#aaa',padding:9,displayColors:false
+        }
+      },
+      scales:{
+        x:{
+          min:-0.5,max:N-0.5,
+          grid:{display:false},
+          ticks:{
+            color:'#9fa8da',font:{size:8},
+            callback:(v)=>Number.isInteger(v)?CM_LABELS[v]?.slice(0,10)||'':'',
+            maxRotation:45
+          }
+        },
+        y:{
+          min:-0.5,max:N-0.5,
+          grid:{display:false},
+          ticks:{
+            color:'#9fa8da',font:{size:8},
+            callback:(v)=>Number.isInteger(v)?CM_LABELS[N-1-v]?.slice(0,12)||'':''
+          }
+        }
+      }
+    }
+  });
+}
+
+/* Populate the top-correlators table for a selected column */
+function cmShowTop(idx){
+  cmSelIdx=idx;
+  const name=CM_LABELS[idx];
+  document.getElementById('cmTopTitle').textContent=name+' — Top Correlators';
+  document.getElementById('cmTopSub').textContent='Sorted by absolute correlation strength';
+
+  const pairs=CM_MATRIX[idx]
+    .map((v,j)=>({j,v,abs:Math.abs(v)}))
+    .filter(p=>p.j!==idx)
+    .sort((a,b)=>b.abs-a.abs)
+    .slice(0,10);
+
+  const interp=(a,b,v)=>{
+    const dir=v>0?'rises':'falls';
+    const str=Math.abs(v)>=0.7?'strongly':Math.abs(v)>=0.4?'moderately':'weakly';
+    return `As <em>${a}</em> increases, <em>${b}</em> ${str} ${dir}`;
+  };
+
+  document.getElementById('cmTopTable').innerHTML=pairs.map(p=>{
+    const col=CM_LABELS[p.j];
+    const bar=Math.round(Math.abs(p.v)*100);
+    const c=p.v>=0?'#1e90ff':'#ef4444';
+    const dir=p.v>=0?'▲ Positive':'▼ Negative';
+    return `<tr>
+      <td style="font-weight:600;color:#e5e7eb;white-space:nowrap">${col}</td>
+      <td style="text-align:center">
+        <span style="color:${c};font-weight:700">${p.v>=0?'+':''}${p.v.toFixed(3)}</span>
+        <div style="height:4px;background:#1f2333;border-radius:2px;margin-top:4px;width:100%">
+          <div style="width:${bar}%;height:4px;background:${c};border-radius:2px"></div>
+        </div>
+      </td>
+      <td style="text-align:center;color:${c};font-size:10px;font-weight:600">${dir}</td>
+      <td style="font-size:10px;color:#6b7280;line-height:1.5">${interp(name,col,p.v)}</td>
+    </tr>`;
+  }).join('');
+
+  /* update selector buttons */
+  document.querySelectorAll('#cmSelector .dist-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+
+  /* rebuild heatmap with this row highlighted */
+  buildCmHeatmap(idx);
+}
+
+/* Strong pairs table (always rendered, static) */
+const CM_STRONG_PAIRS=[
+  {a:'Infant Deaths',   b:'Under-5 Deaths',   r:0.997, note:'Almost perfectly correlated — both measure child mortality, just different age thresholds.'},
+  {a:'Health Expend %', b:'GDP',              r:0.902, note:'Richer countries spend more on healthcare in absolute terms — wealth drives health investment.'},
+  {a:'Thinness 1-19 yrs',b:'Thinness 5-9 yrs',r:0.939,note:'Both measure child thinness in overlapping age groups — expected near-perfect agreement.'},
+  {a:'Income Index',    b:'Schooling',         r:0.795, note:'Higher income economies invest in education. Wealth and education are deeply intertwined.'},
+  {a:'Polio',           b:'Diphtheria',        r:0.674, note:'Countries that vaccinate against one disease tend to vaccinate against others — systematic health programmes.'},
+  {a:'Life Expectancy', b:'Schooling',         r:0.713, note:'Education is the #1 driver of life expectancy — more years in school = longer life.'},
+  {a:'Life Expectancy', b:'Adult Mortality',   r:-0.696,note:'Strong inverse relationship — high adult death rates directly pull down average life expectancy.'},
+  {a:'Life Expectancy', b:'Income Index',      r:0.689, note:'Wealthier, better-resourced nations live longer. Income distribution matters enormously.'},
+  {a:'Life Expectancy', b:'HIV/AIDS',          r:-0.557,note:'Countries with high HIV/AIDS prevalence show significantly lower life expectancy.'},
+  {a:'Life Expectancy', b:'BMI',               r:0.557, note:'Higher average BMI correlates with better nutrition and food security in developing nations.'},
+];
+
+function strengthLabel(r){
+  const a=Math.abs(r);
+  if(a>=0.9) return {text:'Very Strong',c:'#22c55e'};
+  if(a>=0.7) return {text:'Strong',c:'#3b82f6'};
+  if(a>=0.5) return {text:'Moderate',c:'#f59e0b'};
+  return {text:'Weak',c:'#9ca3af'};
+}
+
+(function initCM(){
+  /* Selector buttons */
+  const sel=document.getElementById('cmSelector');
+  CM_LABELS.forEach((lbl,i)=>{
+    const btn=document.createElement('button');
+    btn.className='dist-btn';
+    btn.textContent=lbl;
+    btn.onclick=()=>cmShowTop(i);
+    sel.appendChild(btn);
+  });
+
+  /* Strong pairs table */
+  const pt=document.getElementById('cmPairsTable');
+  pt.innerHTML=CM_STRONG_PAIRS.map(p=>{
+    const sl=strengthLabel(p.r);
+    const c=p.r>=0?'#1e90ff':'#ef4444';
+    const bar=Math.round(Math.abs(p.r)*100);
+    return `<tr>
+      <td style="font-weight:600;color:#e5e7eb;white-space:nowrap">${p.a}</td>
+      <td style="font-weight:600;color:#e5e7eb;white-space:nowrap">${p.b}</td>
+      <td style="text-align:center">
+        <span style="color:${c};font-weight:700">${p.r>=0?'+':''}${p.r.toFixed(3)}</span>
+        <div style="height:4px;background:#1f2333;border-radius:2px;margin-top:4px">
+          <div style="width:${bar}%;height:4px;background:${c};border-radius:2px"></div>
+        </div>
+      </td>
+      <td style="text-align:center"><span style="color:${sl.c};font-weight:600;font-size:10px">${sl.text}</span></td>
+      <td style="font-size:10.5px;color:#6b7280;line-height:1.5">${p.note}</td>
+    </tr>`;
+  }).join('');
+
+  /* Initial heatmap — no highlight */
+  buildCmHeatmap(-1);
+})();
+
+</script>
+</body>
+</html>

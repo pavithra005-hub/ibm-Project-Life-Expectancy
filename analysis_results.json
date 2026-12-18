@@ -1,0 +1,306 @@
+{
+  "load_info": {
+    "rows": 2938,
+    "cols": 22,
+    "columns": [
+      "Country",
+      "Year",
+      "Status",
+      "Life_Expectancy",
+      "Adult Mortality",
+      "infant deaths",
+      "Alcohol",
+      "percentage expenditure",
+      "Hepatitis B",
+      "Measles",
+      "BMI",
+      "under-five deaths",
+      "Polio",
+      "Total expenditure",
+      "Diphtheria",
+      "HIV/AIDS",
+      "GDP",
+      "Population",
+      "thinness  1-19 years",
+      "thinness 5-9 years",
+      "Income composition of resources",
+      "Schooling"
+    ]
+  },
+  "clean_info": {
+    "missing_before": 2563,
+    "missing_after": 2563,
+    "duplicates_removed": 0,
+    "rows_after_clean": 2938
+  },
+  "key_stats": {
+    "avg_life_expectancy": 69.22,
+    "min_life_expectancy": 36.3,
+    "max_life_expectancy": 89.0,
+    "std_life_expectancy": 9.52,
+    "avg_developing": 67.11,
+    "avg_developed": 79.2,
+    "countries": 193,
+    "years": "2000 \u2013 2015"
+  },
+  "stats_table": [
+    {
+      "stat": "count",
+      "Year": 2938.0,
+      "Life_Expectancy": 2928.0,
+      "Adult Mortality": 2928.0,
+      "infant deaths": 2938.0,
+      "Alcohol": 2744.0,
+      "percentage expenditure": 2938.0,
+      "Hepatitis B": 2385.0,
+      "Measles": 2938.0,
+      "BMI": 2904.0,
+      "under-five deaths": 2938.0,
+      "Polio": 2919.0,
+      "Total expenditure": 2712.0,
+      "Diphtheria": 2919.0,
+      "HIV/AIDS": 2938.0,
+      "GDP": 2490.0,
+      "Population": 2286.0,
+      "thinness  1-19 years": 2904.0,
+      "thinness 5-9 years": 2904.0,
+      "Income composition of resources": 2771.0,
+      "Schooling": 2775.0
+    },
+    {
+      "stat": "mean",
+      "Year": 2007.52,
+      "Life_Expectancy": 69.22,
+      "Adult Mortality": 164.8,
+      "infant deaths": 30.3,
+      "Alcohol": 4.6,
+      "percentage expenditure": 738.25,
+      "Hepatitis B": 80.94,
+      "Measles": 2419.59,
+      "BMI": 38.32,
+      "under-five deaths": 42.04,
+      "Polio": 82.55,
+      "Total expenditure": 5.94,
+      "Diphtheria": 82.32,
+      "HIV/AIDS": 1.74,
+      "GDP": 7483.16,
+      "Population": 12753375.12,
+      "thinness  1-19 years": 4.84,
+      "thinness 5-9 years": 4.87,
+      "Income composition of resources": 0.63,
+      "Schooling": 11.99
+    },
+    {
+      "stat": "std",
+      "Year": 4.61,
+      "Life_Expectancy": 9.52,
+      "Adult Mortality": 124.29,
+      "infant deaths": 117.93,
+      "Alcohol": 4.05,
+      "percentage expenditure": 1987.91,
+      "Hepatitis B": 25.07,
+      "Measles": 11467.27,
+      "BMI": 20.04,
+      "under-five deaths": 160.45,
+      "Polio": 23.43,
+      "Total expenditure": 2.5,
+      "Diphtheria": 23.72,
+      "HIV/AIDS": 5.08,
+      "GDP": 14270.17,
+      "Population": 61012096.51,
+      "thinness  1-19 years": 4.42,
+      "thinness 5-9 years": 4.51,
+      "Income composition of resources": 0.21,
+      "Schooling": 3.36
+    },
+    {
+      "stat": "min",
+      "Year": 2000.0,
+      "Life_Expectancy": 36.3,
+      "Adult Mortality": 1.0,
+      "infant deaths": 0.0,
+      "Alcohol": 0.01,
+      "percentage expenditure": 0.0,
+      "Hepatitis B": 1.0,
+      "Measles": 0.0,
+      "BMI": 1.0,
+      "under-five deaths": 0.0,
+      "Polio": 3.0,
+      "Total expenditure": 0.37,
+      "Diphtheria": 2.0,
+      "HIV/AIDS": 0.1,
+      "GDP": 1.68,
+      "Population": 34.0,
+      "thinness  1-19 years": 0.1,
+      "thinness 5-9 years": 0.1,
+      "Income composition of resources": 0.0,
+      "Schooling": 0.0
+    },
+    {
+      "stat": "25%",
+      "Year": 2004.0,
+      "Life_Expectancy": 63.1,
+      "Adult Mortality": 74.0,
+      "infant deaths": 0.0,
+      "Alcohol": 0.88,
+      "percentage expenditure": 4.69,
+      "Hepatitis B": 77.0,
+      "Measles": 0.0,
+      "BMI": 19.3,
+      "under-five deaths": 0.0,
+      "Polio": 78.0,
+      "Total expenditure": 4.26,
+      "Diphtheria": 78.0,
+      "HIV/AIDS": 0.1,
+      "GDP": 463.94,
+      "Population": 195793.25,
+      "thinness  1-19 years": 1.6,
+      "thinness 5-9 years": 1.5,
+      "Income composition of resources": 0.49,
+      "Schooling": 10.1
+    },
+    {
+      "stat": "50%",
+      "Year": 2008.0,
+      "Life_Expectancy": 72.1,
+      "Adult Mortality": 144.0,
+      "infant deaths": 3.0,
+      "Alcohol": 3.76,
+      "percentage expenditure": 64.91,
+      "Hepatitis B": 92.0,
+      "Measles": 17.0,
+      "BMI": 43.5,
+      "under-five deaths": 4.0,
+      "Polio": 93.0,
+      "Total expenditure": 5.76,
+      "Diphtheria": 93.0,
+      "HIV/AIDS": 0.1,
+      "GDP": 1766.95,
+      "Population": 1386542.0,
+      "thinness  1-19 years": 3.3,
+      "thinness 5-9 years": 3.3,
+      "Income composition of resources": 0.68,
+      "Schooling": 12.3
+    },
+    {
+      "stat": "75%",
+      "Year": 2012.0,
+      "Life_Expectancy": 75.7,
+      "Adult Mortality": 228.0,
+      "infant deaths": 22.0,
+      "Alcohol": 7.7,
+      "percentage expenditure": 441.53,
+      "Hepatitis B": 97.0,
+      "Measles": 360.25,
+      "BMI": 56.2,
+      "under-five deaths": 28.0,
+      "Polio": 97.0,
+      "Total expenditure": 7.49,
+      "Diphtheria": 97.0,
+      "HIV/AIDS": 0.8,
+      "GDP": 5910.81,
+      "Population": 7420359.0,
+      "thinness  1-19 years": 7.2,
+      "thinness 5-9 years": 7.2,
+      "Income composition of resources": 0.78,
+      "Schooling": 14.3
+    },
+    {
+      "stat": "max",
+      "Year": 2015.0,
+      "Life_Expectancy": 89.0,
+      "Adult Mortality": 723.0,
+      "infant deaths": 1800.0,
+      "Alcohol": 17.87,
+      "percentage expenditure": 19479.91,
+      "Hepatitis B": 99.0,
+      "Measles": 212183.0,
+      "BMI": 87.3,
+      "under-five deaths": 2500.0,
+      "Polio": 99.0,
+      "Total expenditure": 17.6,
+      "Diphtheria": 99.0,
+      "HIV/AIDS": 50.6,
+      "GDP": 119172.74,
+      "Population": 1293859294.0,
+      "thinness  1-19 years": 27.7,
+      "thinness 5-9 years": 28.6,
+      "Income composition of resources": 0.95,
+      "Schooling": 20.7
+    }
+  ],
+  "top5": [
+    {
+      "Country": "Japan",
+      "Avg_Life_Expectancy": 82.54
+    },
+    {
+      "Country": "Sweden",
+      "Avg_Life_Expectancy": 82.52
+    },
+    {
+      "Country": "Iceland",
+      "Avg_Life_Expectancy": 82.44
+    },
+    {
+      "Country": "Switzerland",
+      "Avg_Life_Expectancy": 82.33
+    },
+    {
+      "Country": "France",
+      "Avg_Life_Expectancy": 82.22
+    }
+  ],
+  "bottom5": [
+    {
+      "Country": "Sierra Leone",
+      "Avg_Life_Expectancy": 46.11
+    },
+    {
+      "Country": "Central African Republic",
+      "Avg_Life_Expectancy": 48.51
+    },
+    {
+      "Country": "Lesotho",
+      "Avg_Life_Expectancy": 48.78
+    },
+    {
+      "Country": "Angola",
+      "Avg_Life_Expectancy": 49.02
+    },
+    {
+      "Country": "Malawi",
+      "Avg_Life_Expectancy": 49.89
+    }
+  ],
+  "corr_top5": [
+    {
+      "feature": "Schooling",
+      "corr": 0.752
+    },
+    {
+      "feature": "Income composition of resources",
+      "corr": 0.725
+    },
+    {
+      "feature": "BMI",
+      "corr": 0.568
+    },
+    {
+      "feature": "Diphtheria",
+      "corr": 0.479
+    },
+    {
+      "feature": "Polio",
+      "corr": 0.466
+    }
+  ],
+  "charts": {
+    "chart1": "charts/chart1_trend.png",
+    "chart2": "charts/chart2_status.png",
+    "chart3": "charts/chart3_countries.png",
+    "chart4": "charts/chart4_correlation.png",
+    "chart5": "charts/chart5_schooling.png",
+    "chart6": "charts/chart6_distribution.png"
+  }
+}
